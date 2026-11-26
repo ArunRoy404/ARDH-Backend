@@ -17096,6 +17096,30 @@
           "response": []
         },
         {
+          "name": "BU-00B. Get Attachments ZIP Limits",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/upload/attachments-zip/limits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "upload",
+                "attachments-zip",
+                "limits"
+              ]
+            },
+            "description": "Returns maxZipSizeMb, maxFileSizeMb, maxFiles, and allowedExtensions for users with upload access."
+          },
+          "response": []
+        },
+        {
           "name": "Apartments Management",
           "item": [
             {

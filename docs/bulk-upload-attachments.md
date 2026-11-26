@@ -27,6 +27,8 @@ An admin can change the three limits in **Settings → Bulk upload attachments**
 
 The server accepts ZIP files up to the configured limit, with a fixed ceiling of 500 MB.
 
+Users with upload access can call `GET /api/upload/attachments-zip/limits` to read `maxZipSizeMb`, `maxFileSizeMb`, `maxFiles`, and `allowedExtensions`.
+
 ## API workflow
 
 1. Upload the Excel file to `POST /api/upload/xlsx`.

@@ -7,9 +7,12 @@ using CleanArchitecture.Application.Common;
 using CleanArchitecture.Application.Common.Utilities;
 using CleanArchitecture.Domain.Constants;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Reflection;
+using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
@@ -21,6 +24,17 @@ namespace CleanArchitecture.Web.Controller;
 [Route("api/upload")]
 public class UploadController(AppSettings appSettings, IWebHostEnvironment environment) : BaseController
 {
+    // BulkAttachmentLimits exposes a predicate and keeps the underlying collections private.
+    private static readonly string[] AttachmentZipExtensions = typeof(BulkAttachmentLimits)
+        .GetFields(BindingFlags.NonPublic | BindingFlags.Static)
+        .Select(field => field.GetValue(null))
+        .OfType<IEnumerable<string>>()
+        .SelectMany(extensions => extensions)
+        .Where(BulkAttachmentLimits.IsAllowedExtension)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(extension => extension, StringComparer.Ordinal)
+        .ToArray();
+
     private readonly AppSettings _appSettings = appSettings;
     private readonly IWebHostEnvironment _environment = environment;
 
@@ -124,15 +138,12 @@ public class UploadController(AppSettings appSettings, IWebHostEnvironment envir
             return AttachmentZipError("Invalid file format. Only .zip files are allowed.");
         }
 
-        var setting = await unitOfWork.SettingRepository.FirstOrDefaultAsync(x => true);
-        var maxZipSizeMb = setting?.BulkZipMaxSizeMb ?? BulkAttachmentLimits.DefaultZipSizeMb;
+        var (maxZipSizeMb, maxFileSizeMb, maxFiles) = await ReadAttachmentZipLimitsAsync(unitOfWork);
         if (file.Length > maxZipSizeMb * BulkAttachmentLimits.BytesPerMb)
         {
             return AttachmentZipError($"The attachments zip must be {maxZipSizeMb} MB or smaller.");
         }
 
-        var maxFiles = setting?.BulkZipMaxFiles ?? BulkAttachmentLimits.DefaultFiles;
-        var maxFileSizeMb = setting?.BulkZipMaxFileSizeMb ?? BulkAttachmentLimits.DefaultFileSizeMb;
         var (fileCount, error) = ValidateAttachmentZip(file, maxFiles, maxFileSizeMb);
         if (error != null)
         {
@@ -141,6 +152,36 @@ public class UploadController(AppSettings appSettings, IWebHostEnvironment envir
 
         var url = await SaveFileAsync(file, ".zip", _appSettings.FileStorageSettings.BulkUploadPath ?? "bulk-upload", cancellationToken);
         return new JsonResult(new { url, fileCount });
+    }
+
+    /// <summary>
+    /// [F-07] Get the current limits and allowed file extensions for attachments ZIP uploads.
+    /// </summary>
+    [HttpGet("attachments-zip/limits")]
+    [SwaggerOperation(Summary = "[F-07] Get attachments ZIP upload limits")]
+    [SwaggerResponse(200, "Attachments ZIP limits retrieved successfully.")]
+    [SwaggerResponse(401, "Unauthorized access.")]
+    [SwaggerResponse(403, "File upload permission required.")]
+    public async Task<IActionResult> GetAttachmentZipLimits([FromServices] IUnitOfWork unitOfWork)
+    {
+        // The shared permission filter blocks viewer uploads on write requests.
+        var role = User.Claims.FirstOrDefault(claim => claim.Type == ClaimTypes.Role || claim.Type == "role")?.Value;
+        if (User.IsInRole("viewer") || string.Equals(role, "viewer", StringComparison.OrdinalIgnoreCase))
+        {
+            return Forbid();
+        }
+
+        var (maxZipSizeMb, maxFileSizeMb, maxFiles) = await ReadAttachmentZipLimitsAsync(unitOfWork);
+        return new JsonResult(new { maxZipSizeMb, maxFileSizeMb, maxFiles, allowedExtensions = AttachmentZipExtensions });
+    }
+
+    private static async Task<(int MaxZipSizeMb, int MaxFileSizeMb, int MaxFiles)> ReadAttachmentZipLimitsAsync(IUnitOfWork unitOfWork)
+    {
+        var setting = await unitOfWork.SettingRepository.FirstOrDefaultAsync(x => true);
+        return (
+            setting?.BulkZipMaxSizeMb ?? BulkAttachmentLimits.DefaultZipSizeMb,
+            setting?.BulkZipMaxFileSizeMb ?? BulkAttachmentLimits.DefaultFileSizeMb,
+            setting?.BulkZipMaxFiles ?? BulkAttachmentLimits.DefaultFiles);
     }
 
     private static (int FileCount, string? Error) ValidateAttachmentZip(IFormFile file, int maxFiles, int maxFileSizeMb)
