@@ -44,7 +44,7 @@ Statuses: `Open` → `Analyzed` → `Designed` → `Building` → `In review` �
 | P-02 | Bulk delete with a single password | Backend + Frontend | Analyzed, decisions agreed | Write spec |
 | P-03 | Excel bulk-upload attachments don't open (zip upload) | Backend + Frontend | Analyzed, decisions agreed. Prod: 0 broken attachments → no repair needed; zip is for future uploads | Write spec |
 | P-04 | Occupancy report: flat filter + received income | Backend + Frontend | Analyzed, decisions agreed | Write spec |
-| P-05 | Flat not offered for new tenant after move-out (flat 502) | Backend | **Root cause found on prod: records hand-edited (not a system fault).** Preventive fix + permanent-delete audit trail **Designed** — [specs/BATCH-1.md](specs/BATCH-1.md) Parts B, C | Send client explanation; Codex build |
+| P-05 | Flat not offered for new tenant after move-out (flat 502) | Backend | **Root cause found on prod: records hand-edited (not a system fault).** Preventive fix + permanent-delete audit trail **built & review PASSED** (`2382ade`, `889f4f7`, 15/15 local checks) — [reports/BATCH-1-backend-review.md](reports/BATCH-1-backend-review.md) | Send client explanation; deploy with Batch 1 |
 
 ---
 
@@ -68,7 +68,8 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [ ] Send the P-05 explanation to the client (draft in CLIENT_REPLIES.txt) and ask who should be on flat 502.
 - [x] Design implementation batches and plan → [PLAN.md](PLAN.md).
 - [x] Write Batch 1 spec → [specs/BATCH-1.md](specs/BATCH-1.md).
-- [ ] Codex builds Batch 1 → Claude reviews.
+- [x] Codex builds Batch 1 backend (Parts B, C) → Claude review PASSED.
+- [ ] Codex builds Batch 1 frontend (Part A) → Claude reviews.
 - [ ] Specs for Batches 2–4 (written one batch at a time, after the previous ships).
 - [ ] Take a prod DB backup before any deployment (see deployment log process).
 - [ ] Install Codex CLI on the dev machine (`npm i -g @openai/codex`) — not found on PATH as of 2026-11-26.
@@ -103,5 +104,6 @@ To be reviewed at the end of the round:
 |---|---|
 | 2026-11-26 | Tracker created. Local env set up. P-01 … P-05 analyzed against the code; decisions for P-02/P-03/P-04 agreed. |
 | 2026-11-26 | Work order agreed (easiest first, 4 batches). Client-reply file added. Prod diagnostic script added (`sql/prod-diagnostics.sql`). |
+| 2026-11-26 | Batch 1 backend built by Codex (`2382ade`, `889f4f7`); Claude review passed, 15/15 local acceptance checks. |
 | 2026-11-26 | Batch plan written (PLAN.md) and Batch 1 spec (specs/BATCH-1.md). Hard rule added: never touch prod data. |
 | 2026-11-26 | Prod diagnostics rounds 1–3 run. P-05: flat 502 records were hand-edited after a successful move-out/add — not a system fault; no data repair needed. P-03: no broken attachments in prod. |
