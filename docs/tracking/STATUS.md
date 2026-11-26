@@ -42,9 +42,9 @@ Statuses: `Open` → `Analyzed` → `Designed` → `Building` → `In review` �
 |---|---|---|---|---|
 | P-01 | List resets to page 1 after "View Details" | Frontend | **Built & review PASSED** (`2c7c605`, browser-tested) — [reports/BATCH-1-frontend-review.md](reports/BATCH-1-frontend-review.md) | Ready — ships in the combined release |
 | P-02 | Bulk delete with a single password | Backend + Frontend | **Built & review PASSED** — backend `fc5034c`, `4695341` (62/62); frontend `ce47b10` (23/23 browser checks) — [backend review](reports/BATCH-3-backend-review.md), [frontend review](reports/BATCH-3-frontend-review.md) | Ready — ships in the combined release |
-| P-03 | Excel bulk-upload attachments don't open (zip upload) | Backend + Frontend | Analyzed, decisions agreed. Prod: 0 broken attachments → no repair needed; zip is for future uploads | Write spec |
+| P-03 | Excel bulk-upload attachments don't open (zip upload) | Backend + Frontend | **Designed** — [specs/BATCH-4.md](specs/BATCH-4.md): zip + admin-configurable limits (Settings, info icons) + R-01 volumes; schema-only migration approved | Codex build (backend first) |
 | P-04 | Occupancy report: flat filter + received income | Backend + Frontend | **Built & review PASSED** — backend `412003e`, `dd84ddd`; frontend `b54fe80` (25/25 browser checks) — [backend review](reports/BATCH-2-backend-review.md), [frontend review](reports/BATCH-2-frontend-review.md) | Ready — ships in the combined release |
-| **R-01** | **Uploaded documents not on persistent storage — release would delete them (74 docs + 52 bulk files on prod)** | Backend + server | **RELEASE BLOCKER — found & verified on prod** — [ISSUES.md R-01](ISSUES.md) | Volumes in Batch 4 backend; file copy-out/copy-in steps in release procedure |
+| **R-01** | **Uploaded documents not on persistent storage — release would delete them (74 docs + 52 bulk files on prod)** | Backend + server | **RELEASE BLOCKER — found & verified on prod** — [ISSUES.md R-01](ISSUES.md) | Volumes in Batch 4 backend (spec A1); file copy-out/copy-in steps in release procedure |
 | P-05 | Flat not offered for new tenant after move-out (flat 502) | Backend | **Root cause found on prod: records hand-edited (not a system fault).** Preventive fix + permanent-delete audit trail **built & review PASSED** (`2382ade`, `889f4f7`, 15/15 local checks) — [reports/BATCH-1-backend-review.md](reports/BATCH-1-backend-review.md) | Send client explanation; ready — ships in the combined release |
 
 ---
@@ -76,7 +76,8 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [x] Batch 3 spec written → [specs/BATCH-3.md](specs/BATCH-3.md).
 - [x] Batch 3: Codex backend → review → Codex frontend → review — PASSED.
 - [x] **Batch 3 fix-up (approved 2026-11-27) — DONE `f621621`, review passed:** F1 remove admin-password console logging in `CommonDeleteDialog` (pre-existing, live in prod); F2 correct "permanently delete" wording; F3 refresh equipment after maintenance deletes — [prompts/BATCH-3-frontend-fixup.md](prompts/BATCH-3-frontend-fixup.md).
-- [ ] Batch 4 spec → Codex → review.
+- [x] Batch 4 spec written → [specs/BATCH-4.md](specs/BATCH-4.md).
+- [ ] Batch 4: Codex backend → review → Codex frontend → review.
 - [ ] **Combined release after Batch 4** (decided 2026-11-27): full local regression → push `roy` → `main` → prod DB backup → backend deploy → frontend deploy → verify → log → client replies.
 - [ ] Specs for Batches 2–4 (written one batch at a time, after the previous ships).
 - [ ] Take a prod DB backup before any deployment (see deployment log process).
@@ -116,6 +117,7 @@ To be reviewed at the end of the round:
 |---|---|
 | 2026-11-26 | Tracker created. Local env set up. P-01 … P-05 analyzed against the code; decisions for P-02/P-03/P-04 agreed. |
 | 2026-11-26 | Work order agreed (easiest first, 4 batches). Client-reply file added. Prod diagnostic script added (`sql/prod-diagnostics.sql`). |
+| 2026-11-27 | Batch 4 spec written (P-03 zip attachments, configurable limits, R-01 volumes). |
 | 2026-11-27 | **R-01 found:** `/app/document` and `/app/bulk-upload` are not on Docker volumes; verified on prod (74 + 52 files at risk). Release procedure updated with file copy-out/in. Batch 4 limits made admin-configurable (all three; 500 MB ceiling); schema-only migration approved. |
 | 2026-11-27 | Batch 3 fix-up (`f621621`): admin password no longer logged to the browser console; delete dialog wording corrected; equipment refreshed after maintenance deletes. Review passed. |
 | 2026-11-27 | Batch 3 frontend built by Codex (`ce47b10`); Claude review passed (23/23 browser checks). **Batch 3 complete.** Security finding: `CommonDeleteDialog` logs the admin password to the console (pre-existing). |
