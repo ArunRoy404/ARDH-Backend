@@ -12,6 +12,8 @@ Rules:
          client needs to do (e.g. refresh the page, re-upload files).
   - Note: every action in production is done by client staff (all prod
     logins belong to the client).
+  - Never name accounts, emails or admin details in a reply (decided
+    2026-11-27) - describe what happened, not who did it.
   - Write the final version only after the fix is DEPLOYED and verified on
     the live site. (An investigation result with no deployment, like P-05,
     can be sent once confirmed.)
@@ -59,7 +61,7 @@ building in detail using the system's activity history.
 
 REASON
 On 25 Nov, early morning (around 2 AM IST), the following changes were
-made to flat 502 from the admin account mabdur10493@gmail.com:
+made to flat 502:
   1. Deepak Kumar was moved out of flat 502.
   2. A minute later, a new tenant, Jay prakash, was added to flat 502 -
      so at that point the flat was available and the entry worked.
