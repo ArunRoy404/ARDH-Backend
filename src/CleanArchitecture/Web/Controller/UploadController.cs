@@ -2,10 +2,15 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
+using CleanArchitecture.Application;
 using CleanArchitecture.Application.Common;
+using CleanArchitecture.Application.Common.Utilities;
+using CleanArchitecture.Domain.Constants;
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
 
@@ -98,6 +103,98 @@ public class UploadController(AppSettings appSettings, IWebHostEnvironment envir
     }
 
     /// <summary>
+    /// [F-06] Upload a ZIP file containing attachments for a bulk upload.
+    /// </summary>
+    [HttpPost("attachments-zip")]
+    [RequestSizeLimit(BulkAttachmentLimits.RequestSizeLimit)]
+    [RequestFormLimits(MultipartBodyLengthLimit = BulkAttachmentLimits.RequestSizeLimit)]
+    [SwaggerOperation(Summary = "[F-06] Upload attachments ZIP for a bulk upload")]
+    [SwaggerResponse(200, "Attachments ZIP uploaded successfully.")]
+    [SwaggerResponse(400, "Invalid attachments ZIP.")]
+    public async Task<IActionResult> UploadAttachmentsZip(
+        IFormFile? file, [FromServices] IUnitOfWork unitOfWork, CancellationToken cancellationToken)
+    {
+        if (file == null)
+        {
+            return AttachmentZipError("No file uploaded.");
+        }
+
+        if (!string.Equals(Path.GetExtension(file.FileName), ".zip", StringComparison.OrdinalIgnoreCase))
+        {
+            return AttachmentZipError("Invalid file format. Only .zip files are allowed.");
+        }
+
+        var setting = await unitOfWork.SettingRepository.FirstOrDefaultAsync(x => true);
+        var maxZipSizeMb = setting?.BulkZipMaxSizeMb ?? BulkAttachmentLimits.DefaultZipSizeMb;
+        if (file.Length > maxZipSizeMb * BulkAttachmentLimits.BytesPerMb)
+        {
+            return AttachmentZipError($"The attachments zip must be {maxZipSizeMb} MB or smaller.");
+        }
+
+        var maxFiles = setting?.BulkZipMaxFiles ?? BulkAttachmentLimits.DefaultFiles;
+        var maxFileSizeMb = setting?.BulkZipMaxFileSizeMb ?? BulkAttachmentLimits.DefaultFileSizeMb;
+        var (fileCount, error) = ValidateAttachmentZip(file, maxFiles, maxFileSizeMb);
+        if (error != null)
+        {
+            return AttachmentZipError(error);
+        }
+
+        var url = await SaveFileAsync(file, ".zip", _appSettings.FileStorageSettings.BulkUploadPath ?? "bulk-upload", cancellationToken);
+        return new JsonResult(new { url, fileCount });
+    }
+
+    private static (int FileCount, string? Error) ValidateAttachmentZip(IFormFile file, int maxFiles, int maxFileSizeMb)
+    {
+        try
+        {
+            using var stream = file.OpenReadStream();
+            using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+            var files = BulkAttachmentZip.GetFiles(archive).Take(maxFiles + 1).ToArray();
+            if (files.Length > maxFiles)
+            {
+                return (0, $"The attachments zip may contain at most {maxFiles} files.");
+            }
+
+            var invalidTypes = files
+                .Where(file => !BulkAttachmentLimits.IsAllowedExtension(Path.GetExtension(file.FileName)))
+                .Select(file => file.FileName)
+                .Take(10).ToArray();
+            if (invalidTypes.Length > 0)
+            {
+                return (0, $"The attachments zip contains unsupported file types: {string.Join(", ", invalidTypes)}.");
+            }
+
+            var oversized = files
+                .Where(file => file.Entry.Length > maxFileSizeMb * BulkAttachmentLimits.BytesPerMb)
+                .Select(file => file.FileName)
+                .Take(10).ToArray();
+            if (oversized.Length > 0)
+            {
+                return (0, $"These attachments exceed the {maxFileSizeMb} MB per-file limit: {string.Join(", ", oversized)}.");
+            }
+
+            var duplicates = files
+                .GroupBy(file => file.FileName, StringComparer.OrdinalIgnoreCase)
+                .Where(group => group.Count() > 1)
+                .Select(group => group.Key)
+                .Take(10).ToArray();
+            if (duplicates.Length > 0)
+            {
+                return (0, $"The attachments zip contains duplicate file names: {string.Join(", ", duplicates)}.");
+            }
+
+            return (files.Length, null);
+        }
+        catch (InvalidDataException)
+        {
+            return (0, "The uploaded file could not be opened as a zip archive.");
+        }
+    }
+
+    private static JsonResult AttachmentZipError(string message) =>
+        new(new { message }) { StatusCode = StatusCodes.Status400BadRequest };
+
+    /// <summary>
     /// [F-03] Upload tenant ID proof document (PDF, DOC, etc.)
     /// </summary>
     [HttpPost("id-proof")]
@@ -188,28 +285,6 @@ public class UploadController(AppSettings appSettings, IWebHostEnvironment envir
         return NotFound(new { message = "File not found." });
     }
 
-    private async Task<string> SaveFileAsync(IFormFile file, string extension, string folderName)
-    {
-        var fileId = Guid.NewGuid().ToString();
-        var fileName = $"{fileId}{extension}";
-        var cleanFolder = folderName.Trim('/');
-        var storagePath = Path.Combine(_environment.ContentRootPath, cleanFolder);
-
-        if (!Directory.Exists(storagePath))
-        {
-            Directory.CreateDirectory(storagePath);
-        }
-
-        var filePath = Path.Combine(storagePath, fileName);
-        using (var stream = new FileStream(filePath, FileMode.Create))
-        {
-            await file.CopyToAsync(stream);
-        }
-
-        var baseUrl = !string.IsNullOrWhiteSpace(_appSettings.BaseURL)
-            ? _appSettings.BaseURL.TrimEnd('/')
-            : _appSettings.AppUrl?.TrimEnd('/') ?? string.Empty;
-
-        return $"{baseUrl}/{cleanFolder}/{fileName}";
-    }
+    private Task<string> SaveFileAsync(IFormFile file, string extension, string folderName, CancellationToken cancellationToken = default) =>
+        UploadFileStorage.SaveAsync(_appSettings, _environment.ContentRootPath, extension, folderName, file.CopyToAsync, cancellationToken);
 }

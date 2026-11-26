@@ -40,7 +40,10 @@ public static class BulkAttachmentLimits
     public static bool IsAllowedExtension(string extension) =>
         IsImageExtension(extension) || DocumentExtensions.Contains(extension);
 
-    public static bool IsJunkEntry(string[] pathParts) =>
-        pathParts[^1].Length == 0 || JunkFileNames.Contains(pathParts[^1]) ||
+    public static bool IsJunkEntry(string[] pathParts, int externalAttributes) =>
+        pathParts[^1].Length == 0 ||
+        (externalAttributes & 0x10) != 0 || // DOS directory flag
+        (externalAttributes & 0xF0000000) == 0x40000000 || // Unix directory type
+        JunkFileNames.Contains(pathParts[^1]) ||
         pathParts.SkipLast(1).Contains("__MACOSX", StringComparer.OrdinalIgnoreCase);
 }

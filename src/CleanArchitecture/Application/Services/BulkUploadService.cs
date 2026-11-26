@@ -2,13 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using CleanArchitecture.Application.Common;
 using CleanArchitecture.Application.Common.Exceptions;
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Application.Common.Utilities;
+using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Shared.Domain.Enums;
 using CleanArchitecture.Shared.Models.Apartment;
@@ -73,11 +76,16 @@ public class BulkUploadService(
             throw BulkUploadException.BadRequestException("FileUrl is required. Upload the XLSX file first (POST /api/upload/xlsx) and pass the returned URL.");
         }
 
-        var fileUrl = request.FileUrl.Trim();
-        var matches = System.Text.RegularExpressions.Regex.Matches(fileUrl, @"https?://", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        if (matches.Count > 1)
+        var fileUrl = NormalizeUploadUrl(request.FileUrl);
+        var attachmentsZipUrl = request.AttachmentsZipUrl == null ? null : NormalizeUploadUrl(request.AttachmentsZipUrl);
+        if (attachmentsZipUrl != null)
         {
-            fileUrl = fileUrl.Substring(0, matches[1].Index);
+            if (request.Module is BulkUploadModule.Apartments or BulkUploadModule.Owners)
+            {
+                throw BulkUploadException.BadRequestException($"Attachments zip is not supported for {moduleName}.");
+            }
+
+            ResolveAttachmentsZipPath(attachmentsZipUrl);
         }
 
         var record = new BulkUpload
@@ -86,6 +94,7 @@ public class BulkUploadService(
             Module = moduleName,
             Status = BulkUploadStatus.Processing.ToString(),
             OriginalFileUrl = fileUrl,
+            AttachmentsZipUrl = attachmentsZipUrl,
             TotalCount = 0,
             SuccessCount = 0,
             FailedCount = 0,
@@ -196,6 +205,18 @@ public class BulkUploadService(
 
             var moduleEnum = ToModuleEnum(record.Module) ?? BulkUploadModule.Apartments;
 
+            using var attachmentsZip = record.AttachmentsZipUrl == null
+                ? null
+                : ZipFile.OpenRead(ResolveAttachmentsZipPath(record.AttachmentsZipUrl));
+            var attachmentEntries = attachmentsZip == null
+                ? null
+                : BulkAttachmentZip.GetFiles(attachmentsZip).ToDictionary(file => file.FileName, file => file.Entry, StringComparer.OrdinalIgnoreCase);
+            var storedAttachments = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var setting = attachmentsZip == null
+                ? null
+                : await _unitOfWork.SettingRepository.FirstOrDefaultAsync(x => true);
+            var maxFileSizeMb = setting?.BulkZipMaxFileSizeMb ?? BulkAttachmentLimits.DefaultFileSizeMb;
+
             // Preload name->ID lookups once per job so rows can reference buildings,
             // owners and apartments by name/number instead of GUIDs.
             var lookup = await BuildLookupAsync(cancellationToken);
@@ -240,6 +261,7 @@ public class BulkUploadService(
                 {
                     try
                     {
+                        await ResolveRowAttachmentAsync(request, attachmentEntries, storedAttachments, maxFileSizeMb, cancellationToken);
                         await CreateRecord(record.Module, request, lookup, cancellationToken);
                         success++;
                         processedList.Add(PadAndAppendStatus(row, headers.Count, "Success", string.Empty));
@@ -418,7 +440,31 @@ public class BulkUploadService(
         return $"{baseUrl}/{bulkFolder}/{fileName}";
     }
 
-    private string ResolveLocalFilePath(string fileUrl)
+    private static string NormalizeUploadUrl(string fileUrl)
+    {
+        var trimmed = fileUrl.Trim();
+        var matches = Regex.Matches(trimmed, @"https?://", RegexOptions.IgnoreCase);
+        return matches.Count > 1 ? trimmed[..matches[1].Index] : trimmed;
+    }
+
+    private string ResolveAttachmentsZipPath(string zipUrl)
+    {
+        const string error = "The attachments zip could not be found. Upload it again via POST /api/upload/attachments-zip.";
+        if (zipUrl.Length == 0 || zipUrl.Length > 1000)
+        {
+            throw BulkUploadException.BadRequestException(error);
+        }
+
+        var path = ResolveLocalFilePath(zipUrl, bulkFolderOnly: true);
+        if (!string.Equals(Path.GetExtension(path), ".zip", StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
+        {
+            throw BulkUploadException.BadRequestException(error);
+        }
+
+        return path;
+    }
+
+    private string ResolveLocalFilePath(string fileUrl, bool bulkFolderOnly = false)
     {
         string relativePath;
         if (Uri.TryCreate(fileUrl, UriKind.Absolute, out var uri))
@@ -430,16 +476,19 @@ public class BulkUploadService(
             relativePath = fileUrl.TrimStart('/');
         }
 
-        var fullPath = Path.Combine(_environment.ContentRootPath, relativePath);
-        if (File.Exists(fullPath))
+        if (!bulkFolderOnly)
         {
-            return fullPath;
+            var fullPath = Path.Combine(_environment.ContentRootPath, relativePath);
+            if (File.Exists(fullPath))
+            {
+                return fullPath;
+            }
         }
 
         var fileName = Path.GetFileName(relativePath);
         var bulkFolder = (_appSettings.FileStorageSettings.BulkUploadPath ?? "bulk-upload").Trim('/');
         var fallbackBulkPath = Path.Combine(_environment.ContentRootPath, bulkFolder, fileName);
-        if (File.Exists(fallbackBulkPath))
+        if (bulkFolderOnly || File.Exists(fallbackBulkPath))
         {
             return fallbackBulkPath;
         }
@@ -452,6 +501,105 @@ public class BulkUploadService(
         }
 
         return fallbackBulkPath;
+    }
+
+    private async Task ResolveRowAttachmentAsync(
+        object request,
+        Dictionary<string, ZipArchiveEntry>? entries,
+        Dictionary<string, string> storedAttachments,
+        int maxFileSizeMb,
+        CancellationToken cancellationToken)
+    {
+        Task<string?> Resolve(string? value) =>
+            ResolveAttachmentAsync(value, entries, storedAttachments, maxFileSizeMb, cancellationToken);
+
+        switch (request)
+        {
+            case TenantCreateRequest tenant:
+                tenant.IdProofAttachmentUrl = await Resolve(tenant.IdProofAttachmentUrl);
+                break;
+            case IncomeRecordCreateRequest income:
+                income.AttachmentUrl = await Resolve(income.AttachmentUrl);
+                break;
+            case ExpenseRecordCreateRequest expense:
+                expense.AttachmentUrl = await Resolve(expense.AttachmentUrl);
+                break;
+            case EquipmentCreateRequest equipment:
+                equipment.AttachmentUrl = await Resolve(equipment.AttachmentUrl);
+                break;
+            case MaintenanceRequestCreateRequest maintenance:
+                maintenance.ReceiptAttachmentUrl = await Resolve(maintenance.ReceiptAttachmentUrl);
+                break;
+        }
+    }
+
+    private async Task<string?> ResolveAttachmentAsync(
+        string? value,
+        Dictionary<string, ZipArchiveEntry>? entries,
+        Dictionary<string, string> storedAttachments,
+        int maxFileSizeMb,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(value) ||
+            value.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            value.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return value;
+        }
+
+        if (value.Contains('\\') || value.Contains(":/", StringComparison.Ordinal) ||
+            value.StartsWith('/') || value.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+        {
+            throw BulkUploadException.BadRequestException(
+                $"'{value}' is a file path on a computer and can't be opened online. Put the file in the attachments zip and write only its file name (e.g. receipt.pdf).");
+        }
+
+        if (entries == null)
+        {
+            throw BulkUploadException.BadRequestException(
+                $"Attachment '{value}' needs the attachments zip. Upload a zip that contains this file.");
+        }
+
+        if (storedAttachments.TryGetValue(value, out var storedUrl))
+        {
+            return storedUrl;
+        }
+
+        if (!entries.TryGetValue(value, out var entry))
+        {
+            throw BulkUploadException.BadRequestException($"File '{value}' was not found in the attachments zip.");
+        }
+
+        var extension = Path.GetExtension(value).ToLowerInvariant();
+        if (!BulkAttachmentLimits.IsAllowedExtension(extension))
+        {
+            throw BulkUploadException.BadRequestException($"Attachment '{value}' has an unsupported file type.");
+        }
+
+        var folder = BulkAttachmentLimits.IsImageExtension(extension)
+            ? _appSettings.FileStorageSettings.ImagePath ?? "image"
+            : _appSettings.FileStorageSettings.DocumentPath ?? "document";
+        var maxBytes = maxFileSizeMb * BulkAttachmentLimits.BytesPerMb;
+        var url = await UploadFileStorage.SaveAsync(_appSettings, _environment.ContentRootPath, extension, folder, async (destination, token) =>
+        {
+            using var source = entry.Open();
+            var buffer = new byte[81920];
+            long bytesCopied = 0;
+            int bytesRead;
+            while ((bytesRead = await source.ReadAsync(buffer.AsMemory(), token)) > 0)
+            {
+                bytesCopied += bytesRead;
+                if (bytesCopied > maxBytes)
+                {
+                    throw BulkUploadException.BadRequestException($"Attachment '{value}' exceeds the {maxFileSizeMb} MB per-file limit.");
+                }
+
+                await destination.WriteAsync(buffer.AsMemory(0, bytesRead), token);
+            }
+        }, cancellationToken);
+
+        storedAttachments.Add(value, url);
+        return url;
     }
 
     // ─────────────────────────────────────────────────────────────────────────

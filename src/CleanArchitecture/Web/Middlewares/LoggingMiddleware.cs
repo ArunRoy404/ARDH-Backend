@@ -10,7 +10,13 @@ public class LoggingMiddleware(RequestDelegate next, ILogger<LoggingMiddleware> 
 
     public async Task InvokeAsync(HttpContext context)
     {
-        context.Request.EnableBuffering();
+        // Let MVC apply the ZIP endpoint's request limit before anything reads the body.
+        var isAttachmentsZipUpload = HttpMethods.IsPost(context.Request.Method) &&
+            string.Equals(context.Request.Path.Value?.TrimEnd('/'), "/api/upload/attachments-zip", StringComparison.OrdinalIgnoreCase);
+        if (!isAttachmentsZipUpload)
+        {
+            context.Request.EnableBuffering();
+        }
 
         // Bypass response stream buffering for Server-Sent Events (SSE) streaming endpoints to allow real-time flushing
         var isSseStream = context.Request.Path.Value?.Contains("/track/", StringComparison.OrdinalIgnoreCase) == true
@@ -18,7 +24,10 @@ public class LoggingMiddleware(RequestDelegate next, ILogger<LoggingMiddleware> 
 
         if (IsApiRequest(context))
         {
-            await LogRequest(context);
+            if (!isAttachmentsZipUpload)
+            {
+                await LogRequest(context);
+            }
             if (isSseStream)
             {
                 await _next(context);
