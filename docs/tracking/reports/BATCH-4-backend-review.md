@@ -31,3 +31,11 @@ Non-admin uploaders can't read `GET /api/settings` (admin-only by design). **Dec
 
 ## Other noticed (pre-existing, not changed)
 - Startup initializer also runs a fallback schema tweak (`progress_percentage`) and legacy permission migration — existing behaviour; to note in the release log when the API starts.
+
+## Fix-up 1 review — `e399c28` (limits endpoint)
+`GET /api/upload/attachments-zip/limits` verified live: admin → `{"maxZipSizeMb":100,"maxFileSizeMb":10,"maxFiles":1000,"allowedExtensions":[".doc",".docx",".jpeg",".jpg",".pdf",".png",".webp",".xls",".xlsx"]}`; no login → 401; viewers denied. **Issue:** the extension list was read via reflection over private fields of `BulkAttachmentLimits` (fragile) → fix-up 2: [../prompts/BATCH-4-backend-fixup-2.md](../prompts/BATCH-4-backend-fixup-2.md).
+
+## Fix-up 2 review — `bbdd0be` (public extension list) — **PASSED**
+2 files: `BulkAttachmentLimits.AllowedExtensions` (built from the private sets, distinct, ordinal order); reflection and unused usings removed from `UploadController`. Build 0 errors, warnings unchanged (34). Live: response identical to fix-up 1 (same JSON byte for byte), no login → 401. Codex report: [BATCH-4-backend-fixup-2-codex.md](BATCH-4-backend-fixup-2-codex.md).
+
+**Batch 4 backend: complete.**

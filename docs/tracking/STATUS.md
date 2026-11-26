@@ -42,7 +42,7 @@ Statuses: `Open` → `Analyzed` → `Designed` → `Building` → `In review` �
 |---|---|---|---|---|
 | P-01 | List resets to page 1 after "View Details" | Frontend | **Built & review PASSED** (`2c7c605`, browser-tested) — [reports/BATCH-1-frontend-review.md](reports/BATCH-1-frontend-review.md) | Ready — ships in the combined release |
 | P-02 | Bulk delete with a single password | Backend + Frontend | **Built & review PASSED** — backend `fc5034c`, `4695341` (62/62); frontend `ce47b10` (23/23 browser checks) — [backend review](reports/BATCH-3-backend-review.md), [frontend review](reports/BATCH-3-frontend-review.md) | Ready — ships in the combined release |
-| P-03 | Excel bulk-upload attachments don't open (zip upload) | Backend + Frontend | Backend **built & review PASSED** (`c45c36f`, `6783fb0`, `3f5bffb`, `becb793`; 29/29 local checks; migration verified schema-only) — [reports/BATCH-4-backend-review.md](reports/BATCH-4-backend-review.md). Small fix-up: limits endpoint for non-admin uploaders | Codex backend fix-up, then frontend |
+| P-03 | Excel bulk-upload attachments don't open (zip upload) | Backend + Frontend | Backend **DONE, review PASSED** (`c45c36f`, `6783fb0`, `3f5bffb`, `becb793` + fix-ups `e399c28` limits endpoint, `bbdd0be` public extension list; 29/29 local checks; migration verified schema-only) — [reports/BATCH-4-backend-review.md](reports/BATCH-4-backend-review.md) | Codex frontend — [prompts/BATCH-4-frontend.md](prompts/BATCH-4-frontend.md) |
 | P-04 | Occupancy report: flat filter + received income | Backend + Frontend | **Built & review PASSED** — backend `412003e`, `dd84ddd`; frontend `b54fe80` (25/25 browser checks) — [backend review](reports/BATCH-2-backend-review.md), [frontend review](reports/BATCH-2-frontend-review.md) | Ready — ships in the combined release |
 | **R-01** | **Uploaded documents not on persistent storage — release would delete them (74 docs + 52 bulk files on prod)** | Backend + server | **RELEASE BLOCKER — found & verified on prod** — [ISSUES.md R-01](ISSUES.md) | Volumes in Batch 4 backend (spec A1); file copy-out/copy-in steps in release procedure |
 | P-05 | Flat not offered for new tenant after move-out (flat 502) | Backend | **Root cause found on prod: records hand-edited (not a system fault).** Preventive fix + permanent-delete audit trail **built & review PASSED** (`2382ade`, `889f4f7`, 15/15 local checks) — [reports/BATCH-1-backend-review.md](reports/BATCH-1-backend-review.md) | Send client explanation; ready — ships in the combined release |
@@ -77,7 +77,8 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [x] Batch 3: Codex backend → review → Codex frontend → review — PASSED.
 - [x] **Batch 3 fix-up (approved 2026-11-27) — DONE `f621621`, review passed:** F1 remove admin-password console logging in `CommonDeleteDialog` (pre-existing, live in prod); F2 correct "permanently delete" wording; F3 refresh equipment after maintenance deletes — [prompts/BATCH-3-frontend-fixup.md](prompts/BATCH-3-frontend-fixup.md).
 - [x] Batch 4 spec written → [specs/BATCH-4.md](specs/BATCH-4.md).
-- [ ] Batch 4: Codex backend → review → Codex frontend → review.
+- [x] Batch 4 backend: Codex → review → fix-ups 1 (limits endpoint `e399c28`) and 2 (no reflection `bbdd0be`) → PASSED.
+- [ ] Batch 4 frontend: Codex ([prompts/BATCH-4-frontend.md](prompts/BATCH-4-frontend.md)) → review.
 - [ ] **Combined release after Batch 4** (decided 2026-11-27): full local regression → push `roy` → `main` → prod DB backup → backend deploy → frontend deploy → verify → log → client replies.
 - [ ] Specs for Batches 2–4 (written one batch at a time, after the previous ships).
 - [ ] Take a prod DB backup before any deployment (see deployment log process).
@@ -117,6 +118,7 @@ To be reviewed at the end of the round:
 |---|---|
 | 2026-11-26 | Tracker created. Local env set up. P-01 … P-05 analyzed against the code; decisions for P-02/P-03/P-04 agreed. |
 | 2026-11-26 | Work order agreed (easiest first, 4 batches). Client-reply file added. Prod diagnostic script added (`sql/prod-diagnostics.sql`). |
+| 2026-11-27 | Batch 4 backend fix-ups: `e399c28` limits endpoint (verified live), `bbdd0be` reflection replaced with `BulkAttachmentLimits.AllowedExtensions` (response identical). Batch 4 backend complete; frontend prompt written. |
 | 2026-11-27 | Batch 4 backend built by Codex (4 commits); review passed (29/29; migration = 4 AddColumn only, applied locally with row counts unchanged). Fix-up requested: `GET /api/upload/attachments-zip/limits`. |
 | 2026-11-27 | **Production safety rulebook** added: `DEPLOYMENT_SAFETY.md` (backend root) + `AGENTS.md`/`CLAUDE.md` in both repos so every AI agent reads it. Release procedure now: verified DB backup, files backup with counts, frontend site backup, off-server copy, local Docker dress rehearsal, UI-only smoke tests on prod. |
 | 2026-11-27 | Batch 4 spec written (P-03 zip attachments, configurable limits, R-01 volumes). |
