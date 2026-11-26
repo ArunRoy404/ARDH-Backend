@@ -41,7 +41,7 @@ Statuses: `Open` → `Analyzed` → `Designed` → `Building` → `In review` �
 | ID | Issue | Repo(s) | Status | Next step |
 |---|---|---|---|---|
 | P-01 | List resets to page 1 after "View Details" | Frontend | **Built & review PASSED** (`2c7c605`, browser-tested) — [reports/BATCH-1-frontend-review.md](reports/BATCH-1-frontend-review.md) | Ready — ships in the combined release |
-| P-02 | Bulk delete with a single password | Backend + Frontend | Analyzed, decisions agreed | Write spec |
+| P-02 | Bulk delete with a single password | Backend + Frontend | **Designed** — [specs/BATCH-3.md](specs/BATCH-3.md) | Codex build (backend first) |
 | P-03 | Excel bulk-upload attachments don't open (zip upload) | Backend + Frontend | Analyzed, decisions agreed. Prod: 0 broken attachments → no repair needed; zip is for future uploads | Write spec |
 | P-04 | Occupancy report: flat filter + received income | Backend + Frontend | **Built & review PASSED** — backend `412003e`, `dd84ddd`; frontend `b54fe80` (25/25 browser checks) — [backend review](reports/BATCH-2-backend-review.md), [frontend review](reports/BATCH-2-frontend-review.md) | Ready — ships in the combined release |
 | P-05 | Flat not offered for new tenant after move-out (flat 502) | Backend | **Root cause found on prod: records hand-edited (not a system fault).** Preventive fix + permanent-delete audit trail **built & review PASSED** (`2382ade`, `889f4f7`, 15/15 local checks) — [reports/BATCH-1-backend-review.md](reports/BATCH-1-backend-review.md) | Send client explanation; ready — ships in the combined release |
@@ -72,7 +72,8 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [x] Codex builds Batch 1 frontend (Part A) → Claude review PASSED.
 - [x] Batch 2 spec written → [specs/BATCH-2.md](specs/BATCH-2.md).
 - [x] Batch 2: Codex backend → review → Codex frontend → review — PASSED.
-- [ ] Batch 3 spec → Codex → review.
+- [x] Batch 3 spec written → [specs/BATCH-3.md](specs/BATCH-3.md).
+- [ ] Batch 3: Codex backend → review → Codex frontend → review.
 - [ ] Batch 4 spec → Codex → review.
 - [ ] **Combined release after Batch 4** (decided 2026-11-27): full local regression → push `roy` → `main` → prod DB backup → backend deploy → frontend deploy → verify → log → client replies.
 - [ ] Specs for Batches 2–4 (written one batch at a time, after the previous ships).
@@ -112,6 +113,7 @@ To be reviewed at the end of the round:
 |---|---|
 | 2026-11-26 | Tracker created. Local env set up. P-01 … P-05 analyzed against the code; decisions for P-02/P-03/P-04 agreed. |
 | 2026-11-26 | Work order agreed (easiest first, 4 batches). Client-reply file added. Prod diagnostic script added (`sql/prod-diagnostics.sql`). |
+| 2026-11-27 | Batch 3 spec written (P-02 bulk delete, 5 modules). |
 | 2026-11-27 | Batch 2 frontend built by Codex (`b54fe80`); Claude review passed (25/25 browser checks). **Batch 2 complete.** |
 | 2026-11-27 | Batch 2 backend built by Codex (`412003e`, `dd84ddd`); Claude review passed (income rules verified locally). |
 | 2026-11-27 | Batch 1 frontend built by Codex (`2c7c605`); Claude review passed, browser-tested on the local app. Batch 1 ready to deploy. |
