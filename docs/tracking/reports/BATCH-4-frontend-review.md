@@ -26,3 +26,6 @@ _Date: 2026-11-27 · Repo `ardh-frontend`, branch `roy` · Commits reviewed: `e6
 ## Cosmetic (not blocking — added to cleanup list)
 - "Choose zip" button outline barely visible in dark mode (unlike "Browse Files").
 - File count text says "1 files" for a single file.
+
+## Fix-up review — `19282cf` (Bulk Upload dialog design, light + dark) — **PASSED**
+Requested after the developer's dark-mode look ([prompt](../prompts/BATCH-4-frontend-fixup.md), [Codex report](BATCH-4-frontend-fixup-codex.md)). 4 files, visual only: tabs = neutral segmented control (theme tokens); template notice = theme-token info card (hard-coded `blue-*` removed); zip picker = compact dashed card with archive icon and a real `Button` "Choose zip" identical to "Browse Files". Checked: developer's dark screenshot, light desktop and dark phone screenshots (no horizontal scroll); Batch 4 browser suite re-run 38/38 + 7/7 (behaviour unchanged). Build OK, lint = baseline (Codex).

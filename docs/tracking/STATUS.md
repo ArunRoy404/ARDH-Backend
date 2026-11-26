@@ -86,7 +86,8 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [ ] **Client staff confirm on the live site** (developer has no prod login): page memory, occupancy flat filter + received columns, bulk delete (try Cancel first), Settings → Bulk upload attachments, zip picker in Bulk Upload, old attachments open.
 - [ ] **Keep the release backups** (`/root/backups/2026-11-26-2134/` on the VPS, `C:\Users\ROY\Desktop\works\ardh-prod-backups\2026-11-26-2134\` on the PC) until the client confirms; then decide how long to keep them.
 - [ ] **Set up a read-only GitHub deploy key on the VPS** before the next release (repo is private; it was made public briefly for this release's pull) — see `DEPLOYMENT_SAFETY.md` §3.6.
-- [ ] **Batch 4 frontend fix-up (dark-mode design of the Bulk Upload dialog: tabs, template notice, Choose zip)** — [prompts/BATCH-4-frontend-fixup.md](prompts/BATCH-4-frontend-fixup.md); ships in a small follow-up frontend deploy.
+- [x] Batch 4 frontend fix-up `19282cf` (Bulk Upload dialog design in dark/light) — review PASSED.
+- [ ] **Follow-up frontend-only deploy of `19282cf`** (site backup → `npm run deploy` → check).
 - [ ] Cleanup phase (list below — approve before deleting anything).
 - [ ] Install Codex CLI on the dev machine (`npm i -g @openai/codex`) — not found on PATH as of 2026-11-26 (Codex is used via the VS Code extension instead).
 
