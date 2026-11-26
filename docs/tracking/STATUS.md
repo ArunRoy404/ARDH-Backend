@@ -74,7 +74,7 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [x] Batch 2: Codex backend → review → Codex frontend → review — PASSED.
 - [x] Batch 3 spec written → [specs/BATCH-3.md](specs/BATCH-3.md).
 - [x] Batch 3: Codex backend → review → Codex frontend → review — PASSED.
-- [ ] **Batch 3 fix-up (approved 2026-11-27):** F1 remove admin-password console logging in `CommonDeleteDialog` (pre-existing, live in prod); F2 correct "permanently delete" wording; F3 refresh equipment after maintenance deletes — [prompts/BATCH-3-frontend-fixup.md](prompts/BATCH-3-frontend-fixup.md).
+- [x] **Batch 3 fix-up (approved 2026-11-27) — DONE `f621621`, review passed:** F1 remove admin-password console logging in `CommonDeleteDialog` (pre-existing, live in prod); F2 correct "permanently delete" wording; F3 refresh equipment after maintenance deletes — [prompts/BATCH-3-frontend-fixup.md](prompts/BATCH-3-frontend-fixup.md).
 - [ ] Batch 4 spec → Codex → review.
 - [ ] **Combined release after Batch 4** (decided 2026-11-27): full local regression → push `roy` → `main` → prod DB backup → backend deploy → frontend deploy → verify → log → client replies.
 - [ ] Specs for Batches 2–4 (written one batch at a time, after the previous ships).
@@ -115,6 +115,7 @@ To be reviewed at the end of the round:
 |---|---|
 | 2026-11-26 | Tracker created. Local env set up. P-01 … P-05 analyzed against the code; decisions for P-02/P-03/P-04 agreed. |
 | 2026-11-26 | Work order agreed (easiest first, 4 batches). Client-reply file added. Prod diagnostic script added (`sql/prod-diagnostics.sql`). |
+| 2026-11-27 | Batch 3 fix-up (`f621621`): admin password no longer logged to the browser console; delete dialog wording corrected; equipment refreshed after maintenance deletes. Review passed. |
 | 2026-11-27 | Batch 3 frontend built by Codex (`ce47b10`); Claude review passed (23/23 browser checks). **Batch 3 complete.** Security finding: `CommonDeleteDialog` logs the admin password to the console (pre-existing). |
 | 2026-11-27 | Batch 3 backend built by Codex (`fc5034c`, `4695341`); Claude review passed (62/62 checks across 5 modules). |
 | 2026-11-27 | Batch 3 spec written (P-02 bulk delete, 5 modules). |

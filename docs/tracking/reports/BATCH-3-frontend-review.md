@@ -31,3 +31,13 @@ Test income rows 1,111 / 2,222 / 3,333 / 4,444 (tagged `B3F`); admin password te
 ## Other noticed items (pre-existing)
 - Same dialog says "permanently delete … cannot be undone", but these deletes are soft deletes restorable from Deleted History.
 - The Maintenance delete hooks (single + bulk) don't invalidate equipment queries, although deleting an open linked request changes the equipment status → equipment list can show a stale status until refresh.
+
+---
+
+## Fix-up review — commit `f621621` (2026-11-27) · Codex report: [BATCH-3-frontend-fixup-codex.md](BATCH-3-frontend-fixup-codex.md)
+**Verdict: PASSED.** Diff is exactly the 3 approved changes (2 files, +3 / −2):
+- **F1** `console.log` of the form data (admin password) removed from `CommonDeleteDialog`. Repo-wide sweep: the only remaining `console.log` is an error log in `CommonImageUpload` (no sensitive data).
+- **F2** Dialog text now: "You are about to delete **X**. It will be moved to Deleted History (Settings → Deleted History), where it can be restored if needed." All 16 callers are soft deletes recorded in Deleted History (verified on the backend); `HistoryDelete.jsx` (real permanent delete) untouched.
+- **F3** `QUERY_KEYS.equipment.all()` invalidated after single and bulk maintenance deletes.
+
+Real-app check (headless Chrome, temporary password, test row removed afterwards): bulk delete of one income record → new wording shown, old wording gone, record deleted in the DB, **11 console messages captured, none containing the password**. Lint totals unchanged (29 / 15); build passes.
