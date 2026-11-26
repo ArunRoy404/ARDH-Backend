@@ -8,6 +8,7 @@ public class BulkUpload
     public string Module { get; set; } = string.Empty;
     public string Status { get; set; } = "Processing"; // Processing | Finished | Failed
     public string OriginalFileUrl { get; set; } = string.Empty;
+    public string? AttachmentsZipUrl { get; set; }
     public string? ProcessedFileUrl { get; set; }
     public int TotalCount { get; set; }
     public int SuccessCount { get; set; }

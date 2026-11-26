@@ -26,4 +26,8 @@ public class SettingUpdateRequest
     [Required]
     [MinLength(6, ErrorMessage = "Admin password must be at least 6 characters long.")]
     public string AdminPassword { get; set; } = string.Empty;
+
+    public int? BulkZipMaxSizeMb { get; set; }
+    public int? BulkZipMaxFileSizeMb { get; set; }
+    public int? BulkZipMaxFiles { get; set; }
 }

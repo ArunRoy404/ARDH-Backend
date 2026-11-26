@@ -11,6 +11,9 @@ public class SettingViewModel
     public string Address { get; set; } = string.Empty;
     public string Icon { get; set; } = string.Empty;
     public string Fav { get; set; } = string.Empty;
+    public int BulkZipMaxSizeMb { get; set; }
+    public int BulkZipMaxFileSizeMb { get; set; }
+    public int BulkZipMaxFiles { get; set; }
     public string? UpdatedBy { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

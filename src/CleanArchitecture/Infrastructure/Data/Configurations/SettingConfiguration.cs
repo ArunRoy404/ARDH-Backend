@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Entities;
 
 namespace CleanArchitecture.Infrastructure.Data.Configurations;
@@ -39,6 +40,15 @@ public class SettingConfiguration : IEntityTypeConfiguration<Setting>
         builder.Property(x => x.AdminPassword)
             .IsRequired()
             .HasMaxLength(255);
+
+        builder.Property(x => x.BulkZipMaxSizeMb)
+            .HasDefaultValue(BulkAttachmentLimits.DefaultZipSizeMb);
+
+        builder.Property(x => x.BulkZipMaxFileSizeMb)
+            .HasDefaultValue(BulkAttachmentLimits.DefaultFileSizeMb);
+
+        builder.Property(x => x.BulkZipMaxFiles)
+            .HasDefaultValue(BulkAttachmentLimits.DefaultFiles);
 
         builder.Property(x => x.UpdatedBy);
 

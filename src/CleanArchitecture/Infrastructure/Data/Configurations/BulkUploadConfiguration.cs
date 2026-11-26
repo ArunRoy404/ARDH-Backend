@@ -31,6 +31,10 @@ public class BulkUploadConfiguration : IEntityTypeConfiguration<BulkUpload>
             .HasMaxLength(1000)
             .IsRequired();
 
+        builder.Property(x => x.AttachmentsZipUrl)
+            .HasColumnName("attachments_zip_url")
+            .HasMaxLength(1000);
+
         builder.Property(x => x.ProcessedFileUrl)
             .HasColumnName("processed_file_url")
             .HasMaxLength(1000);

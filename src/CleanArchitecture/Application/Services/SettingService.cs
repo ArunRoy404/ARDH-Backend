@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using CleanArchitecture.Application.Common.Exceptions;
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Application.Common.Utilities;
+using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Shared.Models.Setting;
 
@@ -34,6 +35,9 @@ public class SettingService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IN
             Address = setting.Address,
             Icon = setting.Icon,
             Fav = setting.Fav,
+            BulkZipMaxSizeMb = setting.BulkZipMaxSizeMb,
+            BulkZipMaxFileSizeMb = setting.BulkZipMaxFileSizeMb,
+            BulkZipMaxFiles = setting.BulkZipMaxFiles,
             UpdatedBy = updatedByUser?.Name,
             UpdatedAt = setting.UpdatedAt
         };
@@ -78,12 +82,42 @@ public class SettingService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IN
             throw SettingException.BadRequestException("Invalid Admin password.");
         }
 
+        var zipSizeMb = request.BulkZipMaxSizeMb ?? setting.BulkZipMaxSizeMb;
+        var fileSizeMb = request.BulkZipMaxFileSizeMb ?? setting.BulkZipMaxFileSizeMb;
+        var maxFiles = request.BulkZipMaxFiles ?? setting.BulkZipMaxFiles;
+
+        if (zipSizeMb is < BulkAttachmentLimits.MinZipSizeMb or > BulkAttachmentLimits.MaxZipSizeMb)
+        {
+            throw SettingException.BadRequestException(
+                $"Max zip size must be between {BulkAttachmentLimits.MinZipSizeMb} and {BulkAttachmentLimits.MaxZipSizeMb} MB.");
+        }
+
+        if (fileSizeMb is < BulkAttachmentLimits.MinFileSizeMb or > BulkAttachmentLimits.MaxFileSizeMb)
+        {
+            throw SettingException.BadRequestException(
+                $"Max size per file must be between {BulkAttachmentLimits.MinFileSizeMb} and {BulkAttachmentLimits.MaxFileSizeMb} MB.");
+        }
+
+        if (maxFiles is < BulkAttachmentLimits.MinFiles or > BulkAttachmentLimits.MaxFiles)
+        {
+            throw SettingException.BadRequestException(
+                $"Max number of files must be between {BulkAttachmentLimits.MinFiles} and {BulkAttachmentLimits.MaxFiles}.");
+        }
+
+        if (fileSizeMb > zipSizeMb)
+        {
+            throw SettingException.BadRequestException("Max size per file cannot exceed the max zip size.");
+        }
+
         setting.CompanyName = request.CompanyName;
         setting.CompanyEmail = request.CompanyEmail;
         setting.Phone = request.Phone;
         setting.Address = request.Address;
         setting.Icon = request.Icon;
         setting.Fav = request.Fav;
+        setting.BulkZipMaxSizeMb = zipSizeMb;
+        setting.BulkZipMaxFileSizeMb = fileSizeMb;
+        setting.BulkZipMaxFiles = maxFiles;
 
         var userId = _currentUser.GetCurrentUserId();
         if (userId != Guid.Empty)

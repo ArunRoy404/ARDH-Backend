@@ -1,4 +1,5 @@
 using System;
+using CleanArchitecture.Domain.Constants;
 
 namespace CleanArchitecture.Domain.Entities;
 
@@ -12,6 +13,9 @@ public class Setting
     public string Icon { get; set; } = string.Empty;
     public string Fav { get; set; } = string.Empty;
     public string AdminPassword { get; set; } = string.Empty;
+    public int BulkZipMaxSizeMb { get; set; } = BulkAttachmentLimits.DefaultZipSizeMb;
+    public int BulkZipMaxFileSizeMb { get; set; } = BulkAttachmentLimits.DefaultFileSizeMb;
+    public int BulkZipMaxFiles { get; set; } = BulkAttachmentLimits.DefaultFiles;
     public Guid? UpdatedBy { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
