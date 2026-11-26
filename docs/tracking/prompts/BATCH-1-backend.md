@@ -14,7 +14,7 @@ Implement **Part B** and **Part C** of `docs/tracking/specs/BATCH-1.md` exactly 
 - No EF migrations, no entity/DbContext/configuration changes, no SQL or data scripts.
 - Do not touch anything under `docs/` except creating the report file below.
 - `dotnet build` must succeed with no new warnings in the files you touched.
-- Commits: one commit for Part B, one for Part C. **Stage only the source files you changed** (`git add <paths>`) — never `git add -A` / `git add .`, because `docs/tracking/` contains uncommitted files that must not be committed. Do **not** push.
+- Commits: one commit for Part B, one for Part C. **Stage only the source files you changed** (`git add <paths>`) — never `git add -A` / `git add .`, so nothing else (e.g. your report file) ends up in the commits. Do **not** push.
 - You cannot run the acceptance steps against a real database — that is fine. Do not start the app against any database other than local.
 
 ## Report (required)

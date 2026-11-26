@@ -14,7 +14,7 @@ Implement **Part A** of the spec at
 - Change only `src/hooks/useUrlFilters.js` and `src/components/shared/CommonSearch/CommonSearch.jsx`. If you believe another file must change, explain why in the report instead of changing it.
 - Do not change any file in the `ARDH-Backend` repo except creating the report file below.
 - `npm run lint` and `npm run build` must both pass.
-- One commit for Part A. **Stage only the files you changed** (`git add <paths>`) — never `git add -A` / `git add .`, because `docs/TRACKING.md` is uncommitted and must not be committed. Do **not** push.
+- One commit for Part A. **Stage only the files you changed** (`git add <paths>`) — never `git add -A` / `git add .`, so nothing else ends up in the commit. Do **not** push.
 
 ## Report (required)
 When done, write `C:\Users\ROY\Desktop\works\ARDH-Backend\docs\tracking\reports\BATCH-1-frontend-codex.md` (do not commit it) with exactly these sections:

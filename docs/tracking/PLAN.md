@@ -12,7 +12,9 @@ _Created: 2026-11-26_
 2. **Branch:** all work on `roy` in both repos. Each batch = one or more commits on `roy`, then a PR `roy → main`.
 3. **Flow per batch:** spec → Codex builds on `roy` → Claude reviews the diff against the spec + tests locally (backend `run.bat`, frontend `npm run dev`, local DB) → Codex fixes review findings → merge → backup → deploy → verify → log → client reply.
 4. **No surprise scope.** Codex changes only what the spec lists. Anything else it thinks should change goes in its summary, not the diff.
-5. **No automated tests exist** in either repo, so every spec lists manual verification steps that the reviewer runs.
+5. **One repo at a time.** Within a batch: backend Codex run → Claude review (+ fixes) → confirmed working → only then the frontend Codex run → review. Never both repos in parallel.
+6. **Who does what:** Claude (this session) writes specs/prompts, reviews and commits/merges; Codex (VS Code, one session per repo) implements and writes a report file to `docs/tracking/reports/`. Claude says each time whether to start a **new** Codex session or continue the same one.
+7. **No automated tests exist** in either repo, so every spec lists manual verification steps that the reviewer runs.
 
 ## Production baseline (verified 2026-11-26)
 
