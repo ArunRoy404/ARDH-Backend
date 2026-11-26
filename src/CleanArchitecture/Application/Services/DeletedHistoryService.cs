@@ -12,10 +12,11 @@ using CleanArchitecture.Shared.Models.DeletedHistory;
 
 namespace CleanArchitecture.Application.Services;
 
-public class DeletedHistoryService(IUnitOfWork unitOfWork, ICurrentUser currentUser, INotificationService notificationService) : IDeletedHistoryService
+public class DeletedHistoryService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IActivityService activityService, INotificationService notificationService) : IDeletedHistoryService
 {
     private readonly IUnitOfWork _unitOfWork = unitOfWork;
     private readonly ICurrentUser _currentUser = currentUser;
+    private readonly IActivityService _activityService = activityService;
     private readonly INotificationService _notificationService = notificationService;
 
     public async Task<PaginatedList<DeletedHistoryViewModel>> GetPaginated(
@@ -245,6 +246,15 @@ public class DeletedHistoryService(IUnitOfWork unitOfWork, ICurrentUser currentU
             throw DeletedHistoryException.BadRequestException("This record has already been restored and cannot be permanently deleted.");
         }
 
+        var entityType = history.EntityType;
+        var entityId = history.EntityId;
+        var entityTitle = history.EntityTitle;
+        var userId = _currentUser.GetCurrentUserId();
+        var deletingUser = userId == Guid.Empty ? null : await _unitOfWork.UserRepository.FirstOrDefaultAsync(x => x.Id == userId);
+        var displayName = deletingUser?.Name;
+        var userName = string.IsNullOrWhiteSpace(displayName) ? "Unknown user" : displayName;
+        var description = $"{entityType} '{entityTitle}' was permanently deleted by {userName}.";
+
         switch (history.EntityType.ToLower())
         {
             case "building":
@@ -446,6 +456,9 @@ public class DeletedHistoryService(IUnitOfWork unitOfWork, ICurrentUser currentU
 
         _unitOfWork.DeletedHistoryRepository.Delete(history);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await _activityService.CreateActivity("PermanentDelete", entityType, entityId, null, description, cancellationToken);
+        await _notificationService.CreateNotificationInternal("admin", "Record Permanently Deleted", description, cancellationToken);
     }
 
     public async Task<DeletedHistoryDetailsViewModel> GetById(Guid id, CancellationToken cancellationToken)
