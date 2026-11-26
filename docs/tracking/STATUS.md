@@ -43,7 +43,7 @@ Statuses: `Open` → `Analyzed` → `Designed` → `Building` → `In review` �
 | P-01 | List resets to page 1 after "View Details" | Frontend | **Built & review PASSED** (`2c7c605`, browser-tested) — [reports/BATCH-1-frontend-review.md](reports/BATCH-1-frontend-review.md) | Ready — ships in the combined release |
 | P-02 | Bulk delete with a single password | Backend + Frontend | Analyzed, decisions agreed | Write spec |
 | P-03 | Excel bulk-upload attachments don't open (zip upload) | Backend + Frontend | Analyzed, decisions agreed. Prod: 0 broken attachments → no repair needed; zip is for future uploads | Write spec |
-| P-04 | Occupancy report: flat filter + received income | Backend + Frontend | Analyzed, decisions agreed | Write spec |
+| P-04 | Occupancy report: flat filter + received income | Backend + Frontend | **Designed** — [specs/BATCH-2.md](specs/BATCH-2.md) | Codex build (backend first) |
 | P-05 | Flat not offered for new tenant after move-out (flat 502) | Backend | **Root cause found on prod: records hand-edited (not a system fault).** Preventive fix + permanent-delete audit trail **built & review PASSED** (`2382ade`, `889f4f7`, 15/15 local checks) — [reports/BATCH-1-backend-review.md](reports/BATCH-1-backend-review.md) | Send client explanation; ready — ships in the combined release |
 
 ---
@@ -70,7 +70,8 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [x] Write Batch 1 spec → [specs/BATCH-1.md](specs/BATCH-1.md).
 - [x] Codex builds Batch 1 backend (Parts B, C) → Claude review PASSED.
 - [x] Codex builds Batch 1 frontend (Part A) → Claude review PASSED.
-- [ ] Batch 2 spec → Codex → review.
+- [x] Batch 2 spec written → [specs/BATCH-2.md](specs/BATCH-2.md).
+- [ ] Batch 2: Codex backend → review → Codex frontend → review.
 - [ ] Batch 3 spec → Codex → review.
 - [ ] Batch 4 spec → Codex → review.
 - [ ] **Combined release after Batch 4** (decided 2026-11-27): full local regression → push `roy` → `main` → prod DB backup → backend deploy → frontend deploy → verify → log → client replies.
