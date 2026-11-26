@@ -1503,6 +1503,12 @@
                   "description": "Optional building UUID filter. If omitted, reports across all buildings."
                 },
                 {
+                  "key": "apartmentId",
+                  "value": "a1f3b822-29c4-52a8-ad29-c8be5d491f24",
+                  "description": "Optional flat UUID filter. Use a flat in the selected building.",
+                  "disabled": true
+                },
+                {
                   "key": "page",
                   "value": "1",
                   "description": "Page number (defaults to 1)"
@@ -1642,6 +1648,12 @@
                   "key": "buildingId",
                   "value": "b1f7b822-29c4-52a8-ad29-c8be5d491f24",
                   "description": "Optional building UUID filter."
+                },
+                {
+                  "key": "apartmentId",
+                  "value": "a1f3b822-29c4-52a8-ad29-c8be5d491f24",
+                  "description": "Optional flat UUID filter. Use a flat in the selected building.",
+                  "disabled": true
                 }
               ]
             },
@@ -1726,6 +1738,12 @@
                   "key": "buildingId",
                   "value": "b1f7b822-29c4-52a8-ad29-c8be5d491f24",
                   "description": "Optional building UUID filter."
+                },
+                {
+                  "key": "apartmentId",
+                  "value": "a1f3b822-29c4-52a8-ad29-c8be5d491f24",
+                  "description": "Optional flat UUID filter. Use a flat in the selected building.",
+                  "disabled": true
                 }
               ]
             },

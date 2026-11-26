@@ -1,6 +1,6 @@
 # Occupancy Report
 
-A portfolio-wide report answering, for any date range: how many days was each apartment occupied vs. vacant, and how much rent was actually earned vs. left on the table.
+A portfolio-wide report answering, for any date range: how many days was each apartment occupied or vacant, how much rent was expected, and how much income was received.
 
 ## What it computes, per apartment
 
@@ -15,11 +15,15 @@ For a selected `fromDate` → `toDate`:
 
 ## Rent figures
 
-For each apartment, the report returns three amounts:
+For each apartment, the report returns five amounts:
 
-- **Expected Occupied Rent** — rent earned during the occupied days.
+- **Expected Occupied Rent** — rent expected during the occupied days.
 - **Vacancy Rent Value** — rent that *could have* been earned during the vacant days.
 - **Total Potential Rent** — the two added together.
+- **Received Rent** — sum of `IncomeRecord.Amount` for `Rent` payments.
+- **Other Received** — sum of `IncomeRecord.Amount` for `Maintenance`, `WaterCharge`, and `Others` payments.
+
+The two received figures count records linked to the same apartment with a `PaymentDate` (date part) within the inclusive report window after clamping to today. Only records with status `Paid` or `Partial` and `IsDeleted == false` count. Security deposits are excluded.
 
 ### Using the rent that actually applied at the time
 
@@ -83,6 +87,7 @@ Paginated, per-apartment breakdown.
 | `fromDate` | Yes | Report window start (`YYYY-MM-DD`) |
 | `toDate` | Yes | Report window end (`YYYY-MM-DD`) — clamped to today |
 | `buildingId` | No | Filter to one building |
+| `apartmentId` | No | Filter to one flat by UUID. When selecting a flat, choose a building first. A flat outside the specified building returns no results. |
 | `page` / `pageSize` | No | Defaults `1` / `10` |
 
 ```json
@@ -100,7 +105,9 @@ Paginated, per-apartment breakdown.
       "vacantDurationDisplay": "3 months, 30 days",
       "expectedOccupiedRent": 692000.00,
       "vacancyRentValue": 342833.33,
-      "totalPotentialRent": 1034833.33
+      "totalPotentialRent": 1034833.33,
+      "receivedRent": 680000.00,
+      "otherReceived": 12000.00
     }
   ],
   "totalCount": 1,
@@ -111,11 +118,11 @@ Paginated, per-apartment breakdown.
 
 ### `GET /api/occupancy-reports/summary`
 
-Same filters, no pagination — one object with portfolio-wide totals (`apartmentCount`, `totalOccupiedDays`, `totalVacantDays`, `totalExpectedOccupiedRent`, `totalVacancyRentValue`, `totalPotentialRent`).
+Same filters, no pagination — one object with totals across matching apartments (`apartmentCount`, `totalOccupiedDays`, `totalVacantDays`, `totalExpectedOccupiedRent`, `totalVacancyRentValue`, `totalPotentialRent`, `totalReceivedRent`, `totalOtherReceived`). The received totals sum the rounded per-apartment values.
 
 ### `GET /api/occupancy-reports/export`
 
-Same filters, returns an `.xlsx` workbook with the same columns as the list endpoint.
+Same filters, returns an `.xlsx` workbook with `ReceivedRent` and `OtherReceived` as the last two columns, both formatted to two decimal places.
 
 ### Errors
 
