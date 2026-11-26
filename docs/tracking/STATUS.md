@@ -117,6 +117,7 @@ To be reviewed at the end of the round:
 |---|---|
 | 2026-11-26 | Tracker created. Local env set up. P-01 … P-05 analyzed against the code; decisions for P-02/P-03/P-04 agreed. |
 | 2026-11-26 | Work order agreed (easiest first, 4 batches). Client-reply file added. Prod diagnostic script added (`sql/prod-diagnostics.sql`). |
+| 2026-11-27 | **Production safety rulebook** added: `DEPLOYMENT_SAFETY.md` (backend root) + `AGENTS.md`/`CLAUDE.md` in both repos so every AI agent reads it. Release procedure now: verified DB backup, files backup with counts, frontend site backup, off-server copy, local Docker dress rehearsal, UI-only smoke tests on prod. |
 | 2026-11-27 | Batch 4 spec written (P-03 zip attachments, configurable limits, R-01 volumes). |
 | 2026-11-27 | **R-01 found:** `/app/document` and `/app/bulk-upload` are not on Docker volumes; verified on prod (74 + 52 files at risk). Release procedure updated with file copy-out/in. Batch 4 limits made admin-configurable (all three; 500 MB ceiling); schema-only migration approved. |
 | 2026-11-27 | Batch 3 fix-up (`f621621`): admin password no longer logged to the browser console; delete dialog wording corrected; equipment refreshed after maintenance deletes. Review passed. |

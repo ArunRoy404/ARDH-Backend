@@ -6,6 +6,8 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 
 ## Process for every deployment
 
+> **The authoritative procedure is now [`../DEPLOYMENT_SAFETY.md`](../DEPLOYMENT_SAFETY.md) §3** (adds DB backup verification, uploaded-files backup + counts, frontend site backup and an off-server copy). The steps below are the original short version, kept for history.
+
 1. **Before touching anything:** take a fresh backup on the VPS and record it here immediately (even before the deploy itself), so it's on record even if the deploy goes wrong:
    ```bash
    DATE=$(date +%Y-%m-%d)
@@ -27,7 +29,10 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 
 ```
 ### YYYY-MM-DD — <short description>
-- **Backup taken:** `ArdhDb-YYYY-MM-DD-N.bak` (on VPS at `~/backups/`)
+- **Backup taken:** `ArdhDb-YYYY-MM-DD-N.bak` (on VPS at `~/backups/`) — VERIFYONLY result: <valid / …>
+- **Files backed up:** `/root/backups/<STAMP>/files-*` — counts image <n> / document <n> / bulk-upload <n> (before = after: <yes/no>)
+- **Frontend site backup:** `/root/backups/<STAMP>/frontend-site.tar.gz`
+- **Off-server copy:** <where on the developer's machine>
 - **Commits deployed:** `<short-sha>..<short-sha>` on `main`
 - **Migrations applied:** <list, or "none pending">
 - **Manual DB changes (outside of code/migrations):** <describe with row counts, or "none">

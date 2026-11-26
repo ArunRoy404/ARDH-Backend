@@ -63,41 +63,16 @@ So each deploy ships only that batch's changes.
 
 ## Release procedure (one combined release after Batch 4)
 
-Before the release: run a full regression pass on the local app covering all 4 batches together (each batch's acceptance checks again), since they ship at once.
+**The procedure is defined in [../../DEPLOYMENT_SAFETY.md](../../DEPLOYMENT_SAFETY.md) — follow §3 exactly** (DB backup + verify, uploaded-files backup + counts, frontend site backup, off-server copy, backend deploy, frontend deploy, verify, log). It is the single source of truth for every deployment; this section only lists what is specific to this release.
 
-### Before deploying
-1. Review passed, local manual verification done, PR merged `roy → main` (backend) — frontend builds from the reviewed `roy`/`main` commit.
-2. **Prod DB backup** (on the VPS, per [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)) — record the file name in the log **before** deploying.
+### Before the release day
+1. All 4 batches reviewed and "Ready"; full **local regression** of every batch's acceptance checks together.
+2. **Local dress rehearsal with Docker** (Docker is installed on the dev machine): run the current prod compose locally with some test files in `/app/document` and `/app/bulk-upload`, then perform the exact §3.3 → §3.6 steps with the new compose file (new volumes, file copy-in, count check, migration applies). Only proceed to prod when the rehearsal is clean.
+3. Push `roy` → `main` in both repos (reviewed commits only).
 
-### Backend deploy (if the batch has backend changes)
-3. **Copy uploaded files out of the running container (R-01 — do NOT skip):**
-   ```bash
-   STAMP=$(date +%Y-%m-%d-%H%M); mkdir -p /root/backups/files-$STAMP
-   for d in image document bulk-upload; do docker cp ardh-api:/app/$d /root/backups/files-$STAMP/$d; done
-   for d in image document bulk-upload; do printf "%s: " $d; ls /root/backups/files-$STAMP/$d | wc -l; done   # must match the container counts
-   ```
-4. On the VPS: `cd /root/ARDH-Backend && git pull` — must show **Fast-forward**, not an error.
-5. `docker compose build api && docker compose up -d api` (the new compose file adds volumes for `document` and `bulk-upload`; they start empty).
-6. **Copy the files into the new volumes and verify:**
-   ```bash
-   for d in document bulk-upload; do docker cp /root/backups/files-$STAMP/$d/. ardh-api:/app/$d/; done
-   docker exec ardh-api sh -c 'for d in image document bulk-upload; do printf "%s: " $d; ls /app/$d | wc -l; done'
-   docker inspect ardh-api --format '{{range .Mounts}}{{.Destination}} <- {{.Name}}{{"
-"}}{{end}}'   # expect 3 mounts
-   curl -s -o /dev/null -w "%{http_code}
-" <one existing https://api.ardh.co.in/document/... URL>          # expect 200
-   ```
-7. `docker logs ardh-api` — clean startup; expect the Batch 4 **schema-only** migration (settings + bulk_uploads columns) to apply once.
-8. `curl https://api.ardh.co.in/healthz` → Healthy; smoke-test a changed route.
-
-### Frontend deploy (if the batch has frontend changes)
-9. From the dev machine, on the reviewed commit: `npm run deploy` (Windows) / `npm run deploy:mac` — builds, uploads, extracts into `/var/www/ardh-frontend`.
-10. Hard-refresh ardh.co.in and verify the changed screens.
-
-### After deploying
-11. Fill in the deployment-log entry (backup file, commits, verification, issues).
-12. Update STATUS.md, then write the client reply (REASON + SOLUTION) in CLIENT_REPLIES.txt.
-
-### Rollback
-- Backend: `git checkout <previous sha>` on the VPS → rebuild → up. DB restore from the pre-deploy backup **only** if the deploy damaged the database (not expected — no migrations).
-- Frontend: re-run the deploy from the previous commit (`ea89899` = what is live today).
+### Specific to this release
+- **R-01:** the new compose file adds volumes `api-documents` and `api-bulk-uploads`. The §3.6 file copy-in step is **mandatory** this time (they start empty). Expected counts on 2026-11-27: document 74, bulk-upload 52, image 49 (re-count on the day).
+- **Migration:** exactly one schema-only migration (Batch 4: 3 settings columns + `bulk_uploads.attachments_zip_url`). Check `docker logs` shows it applied once and nothing else.
+- **Nginx:** add the `/api/upload/attachments-zip` block (`client_max_body_size 520m`, 300 s timeouts) to **both** site configs — `ardh-api` (api.ardh.co.in) and `ardh-frontend` (ardh.co.in proxies `/api/`). Back up both config files first, `nginx -t`, then `systemctl reload nginx`.
+- **Smoke tests on the live site:** list page memory (P-01), occupancy flat filter + received income (P-04), bulk delete: verify the UI only — checkboxes, "N selected" bar and password dialog appear; then **Cancel** (never delete anything on prod) (P-02), zip upload limits visible in Settings (P-03), existing attachment links still download (R-01).
+- **Rollback reference:** backend `main` was `e7c1fc7`, frontend live build is `ea89899`.
