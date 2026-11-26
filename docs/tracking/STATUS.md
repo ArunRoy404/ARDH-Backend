@@ -88,7 +88,7 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [ ] **Set up a read-only GitHub deploy key on the VPS** before the next release (repo is private; it was made public briefly for this release's pull) — see `DEPLOYMENT_SAFETY.md` §3.6.
 - [x] Batch 4 frontend fix-up `19282cf` (Bulk Upload dialog design in dark/light) — review PASSED.
 - [x] Batch 4 frontend fix-up 2 `14ebfce` (zip card: click anywhere, hover, drag-and-drop) — review PASSED (11/11 + suite).
-- [ ] **Follow-up frontend-only deploy** of both fix-ups (site backup → `npm run deploy` → check).
+- [x] Follow-up frontend-only deploy of both fix-ups — DONE 2026-11-26 22:55 UTC (`14ebfce`; site backup `/root/backups/2026-11-26-2255/`).
 - [ ] Cleanup phase (list below — approve before deleting anything).
 - [ ] Install Codex CLI on the dev machine (`npm i -g @openai/codex`) — not found on PATH as of 2026-11-26 (Codex is used via the VS Code extension instead).
 
@@ -124,6 +124,7 @@ To be reviewed at the end of the round:
 
 | Date | Change |
 |---|---|
+| 2026-11-27 | Frontend follow-up deployed (`14ebfce`): Bulk Upload dialog readable in dark mode; zip card works like the Excel dropzone (click, hover, drag-and-drop). Client message finalized (short, no account details). |
 | 2026-11-27 | **Released to production** (backend `b04c2fd`, frontend `cc46078`): backups verified (DB, files 49/74/52, frontend, Nginx, off-server copy), Nginx zip-route block, 1 migration applied, R-01 volumes + file copy-in, all checks passed. Client replies for P-01…P-05 finalized. |
 | 2026-11-27 | Docker dress rehearsal passed: backup/verify, file copy-out, deploy (documents empty until copy-in — R-01 confirmed), copy-in with identical checksums, files survive a further rebuild. |
 | 2026-11-27 | Full pre-release regression passed (all 8 suites; only the known `Logout.jsx` warning); local DB back to its starting state. |

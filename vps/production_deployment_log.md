@@ -46,6 +46,15 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 
 ## Entries (newest first)
 
+### 2026-11-26 22:55 (UTC) — Frontend-only follow-up: Bulk Upload dialog design + zip dropzone — **DONE**
+- **Why:** after the release the developer reviewed the Bulk Upload dialog in dark mode (the ARDH team uses dark mode): tab and template-notice colours were hard to read, "Choose zip" had no visible border, and the zip card did not behave like the Excel dropzone. Fixed in `19282cf` (theme colours) and `14ebfce` (zip card: click anywhere, hover, drag-and-drop, keyboard). Both reviewed and browser-tested (Batch 4 suite 38/38 + 7/7, zip card 11/11).
+- **Backup taken:** `/root/backups/2026-11-26-2255/frontend-site.tar.gz` (6.3 MB) — the live site before this deploy.
+- **Commits deployed:** frontend `cc46078..14ebfce` on `main` (pushed + merged by the developer), `npm run deploy` from a clean checkout of `14ebfce` → "Deployment Complete".
+- **Backend / DB / Nginx:** not touched.
+- **Verification:** live `index.html` loads `assets/index-DBN7B5Li.js`; new `BulkUploadDialog` chunk 200; SPA routes 200; `api.ardh.co.in/healthz` Healthy.
+- **Manual DB changes:** none.
+- **Issues encountered:** none.
+
 ### 2026-11-26 (UTC) — Release: Batches 1–4 (P-01…P-05, R-01) — **DONE**
 _Run step by step by the developer on the VPS, guided and checked by Claude. Times are server time (UTC)._
 - **Backup folder:** `/root/backups/2026-11-26-2134/` (STAMP = `2026-11-26-2134`)
