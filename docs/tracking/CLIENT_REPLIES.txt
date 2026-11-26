@@ -1,0 +1,83 @@
+ARDH - CLIENT REPLIES (non-technical)
+=====================================
+
+One reply per resolved issue, ready to send to the client.
+Rules:
+  - Plain language. No code, file names, or technical terms.
+  - Every reply has two parts:
+      1. REASON - why the issue happened. If actions on the client's side
+         (their staff, their data, their files) caused or contributed to it,
+         say so clearly but politely - factual, never blaming.
+      2. SOLUTION - what we did to solve it, and how to use it / what the
+         client needs to do (e.g. refresh the page, re-upload files).
+  - Note: every action in production is done by client staff (all prod
+    logins belong to the client).
+  - Write the final version only after the fix is DEPLOYED and verified on
+    the live site. (An investigation result with no deployment, like P-05,
+    can be sent once confirmed.)
+
+Status: DRAFT = written, not sent yet / SENT = sent to client (add date).
+
+-------------------------------------------------------------
+P-01  Page resets to page 1 after "View Details"
+Status: pending (not resolved yet)
+-------------------------------------------------------------
+
+
+-------------------------------------------------------------
+P-05  Flat not available for a new tenant after move-out (flat 502)
+Status: DRAFT (investigation result - can be sent now, no deployment needed)
+-------------------------------------------------------------
+Hi,
+
+Thank you for sharing the video. We checked flat 502 in the ARDH
+building in detail using the system's activity history.
+
+REASON
+On 25 Nov, early morning (around 2 AM IST), the following changes were
+made to flat 502 from the admin account mabdur10493@gmail.com:
+  1. Deepak Kumar was moved out of flat 502.
+  2. A minute later, a new tenant, Jay prakash, was added to flat 502 -
+     so at that point the flat was available and the entry worked.
+  3. A few minutes later, Deepak Kumar's old record was deleted, and
+     then deleted permanently.
+  4. Then Jay prakash's record was edited: the name was changed to
+     "Deepak Kumar" and the lease start date to 25 July 2026.
+
+After step 4, flat 502 again had an active tenant ("Deepak Kumar"), so
+the system treated the flat as occupied. When adding a new tenant, the
+system only lists empty flats - that is why flat 502 did not appear in
+the video. The system worked as intended; the flat simply was not empty
+any more. It is possible these edits were made by mistake, for example
+while trying to correct an entry.
+
+SOLUTION
+No fault was found in the system for this case, so nothing needed to be
+fixed here. For your reference, the record on flat 502 can be updated from
+the tenant's page whenever needed - using "Edit" to correct the tenant's
+details, or "Move Out" if the flat should be empty, after which it will
+appear again when adding a new tenant.
+
+To make changes like this easier to trace in future, we are adding a
+record of permanent deletions to the activity history - showing who
+deleted what, and when.
+
+
+
+-------------------------------------------------------------
+P-04  Occupancy report: flat filter + received income
+Status: pending (not resolved yet)
+-------------------------------------------------------------
+
+
+-------------------------------------------------------------
+P-02  Bulk delete with one password
+Status: pending (not resolved yet)
+-------------------------------------------------------------
+
+
+-------------------------------------------------------------
+P-03  Attachments from Excel bulk upload (zip upload)
+Status: pending (not resolved yet)
+-------------------------------------------------------------
+

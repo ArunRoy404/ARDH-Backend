@@ -1,0 +1,191 @@
+# ARDH — Issue Analysis & Agreed Solutions
+
+Companion to [STATUS.md](STATUS.md). Each issue was verified against the actual code on branch `roy` (both repos) on 2026-11-26 — findings below cite the files involved. Frontend paths are relative to the `ardh-frontend` repo, backend paths to `ARDH-Backend`.
+
+---
+
+## P-01 — List resets to page 1 after "View Details"
+
+**Client report:** Opening "View Details" on an entry from a later page (e.g. page 4) and coming back lands on page 1, forcing the user to navigate and scroll again.
+
+**Verdict:** Real bug, frontend only. Still present in production.
+
+**Findings**
+- Page memory already exists: `src/hooks/useUrlFilters.js` keeps filters + page in the URL and in an in-memory store (`src/store/useFilterMemoryStore.js`). It **is** deployed — the live bundle on ardh.co.in contains the `useUrlFilters` chunk (frontend last deployed 2026-10-06).
+- Root cause: `src/components/shared/CommonSearch/CommonSearch.jsx` calls `onSearch(debouncedSearch)` from an effect on **mount**, sending the (empty) search value. List pages pass that to `setFilters({ search: val })`.
+- In `useUrlFilters.setValues`, any key other than `page`/`pageSize` counts as a "filter change" and resets `page` to 1 — **without checking whether the value actually changed**. The mount-time echo therefore resets the page and also overwrites the remembered page.
+- Affects every list using `CommonSearch` + `useUrlFilters` (tenants, income, expenses, maintenance, equipment, AMC, apartments, owners, vendors, users, …), whether the user returns via browser Back or the sidebar.
+
+**Agreed solution**
+- In `useUrlFilters.setValues`: reset `page` only when a filter value has really changed versus the current value.
+- In `CommonSearch`: don't emit `onSearch` on mount / when the debounced value equals the incoming `value`.
+- Optional: restore the list's scroll position when returning.
+
+---
+
+## P-02 — Bulk delete with a single authorization
+
+**Client report:** Entries can only be deleted one at a time, each requiring the admin password. Need multi-select + one authorization.
+
+**Verdict:** Real — feature does not exist.
+
+**Findings**
+- Every module has only `DELETE /api/<module>/{id}`; each call verifies the admin password (query `?password=` or `X-Admin-Password` header) against `settings.AdminPassword` — e.g. `src/CleanArchitecture/Web/Controller/IncomeController.cs` (`Delete`).
+- A single delete = soft delete (`IsDeleted = true`) + `DeletedHistory` row + activity + notification (e.g. `IncomeRecordService.Delete`).
+- Frontend tables have no row-selection support.
+- Side note: passing the password in the query string means it can appear in server/proxy logs.
+
+**Agreed solution**
+- **Modules in scope:** Income, Expenses, Maintenance, Equipment, AMC Contracts (standalone records).
+- **Out of scope (deliberately):** Buildings, Apartments, Tenants, Owners, Vendors, Users — they have dependent records; keep one-at-a-time deletion.
+- Backend: one bulk-delete endpoint per in-scope module, body `{ ids: [...], password }`; password verified once; reuse the existing per-record delete logic so history/activity/notifications stay consistent.
+- Max **100** ids per request.
+- **Partial success:** delete what can be deleted and return a result like `{ deleted: 18, failed: [{ id, reason }] }` (not all-or-nothing).
+- Password goes in the request **body**, not the URL.
+- Frontend: checkbox column + select-all on the in-scope tables, a "Delete selected (N)" action bar, one password dialog, a result toast.
+
+---
+
+## P-03 — Attachments from Excel bulk upload don't open
+
+**Client report:** Files linked via the Excel bulk upload appear attached but throw an error when opened; manually uploaded attachments work.
+
+**Verdict:** Real. Matches the diagnosis already given to the client: the sheets contained **local file paths**, which browsers cannot open.
+
+**Findings**
+- `src/CleanArchitecture/Application/Services/BulkUploadService.cs` copies attachment cells verbatim (`AttachmentUrl`, `IdProofAttachmentUrl`, `ReceiptAttachmentUrl`) with no validation — a `C:\...` path is saved as-is.
+- Manual entry works because files go through `POST /api/upload/document` (stored on the server, real URL returned).
+- Affected bulk modules: tenants (`IdProofAttachmentUrl`), income, expenses, equipment (`AttachmentUrl`), maintenance (`ReceiptAttachmentUrl`).
+- Upload limits today: Nginx `client_max_body_size 25m`; Kestrel default ≈ 30 MB.
+- Local DB is not a copy of prod, so the number of broken prod records is not yet known.
+
+**Client-approved direction (our message to the client):** add a second upload option — a **zip file** with all documents for the sheet. The Excel cell contains the document **file name**, which the server detects and links properly.
+
+**Agreed solution**
+- Optional zip alongside the Excel file in the bulk upload flow.
+- Server extracts the zip, matches each attachment cell to a file **by file name only** (case-insensitive, ignoring folders inside the zip), stores it via the existing file storage, and saves the real URL.
+- A cell that is a local path (`C:\…`, `file://…`) or names a file not in the zip → **row error** with a clear message (no more silently broken links).
+- Duplicate file names inside one zip → upload rejected with a clear error.
+- **Limits:** zip ≤ **100 MB**, each file ≤ **10 MB**, ≤ **1,000** files.
+- **Allowed types:** PDF, JPG/JPEG, PNG, WEBP (+ DOC/DOCX, XLS/XLSX if the client uses them).
+- Security: guard against path traversal ("zip slip"), enforce size limits while extracting.
+- Infra: raise Nginx `client_max_body_size` to ~110 MB **for the bulk-upload route only**, and the Kestrel request limit for that endpoint only.
+- Existing broken records: none found in prod (see results below) — nothing to do. (We would never alter prod data anyway.)
+
+**Prod result — round 1 (2026-11-26):** **0** non-deleted attachments with local paths (values not starting with `http` or `/`) in any table. So the broken links are either web-style URLs that don't resolve, were in rows since deleted, or never got saved (failed rows). 
+
+**Prod result — round 2 (2026-11-26):**
+- Attachments exist **only on income records**: 70 point to `https://api.ardh.co.in/document/<guid>.pdf`, 1 to a Google Drive link. Expenses, maintenance, equipment and tenants have **no** attachments at all.
+- Spot check of 3 of those URLs: all return **HTTP 200, application/pdf** — they open fine.
+- No local-path values exist even among deleted rows.
+- ⇒ **No broken attachments exist in prod today**, so no repair/re-attach list is needed. The local-path sheets the client described were evidently not saved with those links (or were redone with uploaded URLs).
+- The zip feature remains the agreed solution for **future** bulk uploads, plus rejecting local paths with a clear row error so this can't silently happen again.
+
+---
+
+## P-04 — Occupancy report: flat filter + received income
+
+**Client request:** (1) filter by flat number; (2) show received income per flat for the selected date range, alongside expected and vacancy rent.
+
+**Verdict:** Both genuinely missing.
+
+**Findings**
+- `src/CleanArchitecture/Web/Controller/OccupancyReportsController.cs` — list, summary and export accept only `fromDate`, `toDate`, `buildingId`.
+- `OccupancyReportItemViewModel` has occupancy days, expected occupied rent, vacancy rent value, total potential rent — no received figure.
+- Data for "received" exists: `IncomeRecord` has `ApartmentId`, `PaymentDate`, `Status` (Paid/Pending/Overdue/Partial), `IncomeType` (Rent/Maintenance/SecurityDeposit/WaterCharge/Others), `IsDeleted`.
+
+**Agreed solution**
+- **Flat filter:** apartment filter (dependent on the selected building) applied to list, summary and Excel export.
+- **Two new figures per flat** (also in summary totals and export):
+  - **Received Rent** — income type `Rent` only (directly comparable to Expected Rent).
+  - **Other Received** — `Maintenance`, `WaterCharge`, `Others`.
+  - **Security deposits excluded** (refundable, not income).
+- Counted when: `PaymentDate` within the range, status **Paid or Partial**, not deleted.
+
+---
+
+## P-05 — Flat not offered for a new tenant after move-out (flat 502, prod)
+
+**Report (from client video):** A tenant was moved out of flat 502; adding a new tenant for that building, flat 502 did not appear.
+
+**Verdict (FINAL, 2026-11-26, after 3 rounds of prod diagnostics):** **Not a system fault for flat 502.** The records were changed by hand after a successful move-out + new tenant add, leaving 502 legitimately "occupied" — so the system correctly did not offer it. Separately, the code has a real (preventive) bug that *can* leave flats stuck as occupied (reproduced locally; **0 such flats in prod**). See "Final conclusion" at the end of this section.
+
+**Findings**
+- The add-tenant apartment select only lists flats with status `vacant` (`src/components/Tenants/AddTenants/AddTenantsForm.jsx`, same code in prod bundle). The frontend invalidates apartment queries after move-out, so it is not stale cache.
+- Backend: "vacant" means `apartments.current_tenant_id IS NULL` (`ApartmentService`).
+- `TenantService.Create`: any tenant created as `Active` **always** takes over `apartment.CurrentTenantId` — even a back-dated past lease, which the overlap check deliberately allows. Bulk-uploaded tenants go through the same path (status defaults to `Active`).
+- `TenantMoveOutService.CreateMoveOut` (and status changes / deletes in `TenantService`) only clear `CurrentTenantId` **if it equals the tenant being moved out**.
+- Result: if a past tenant was recorded after the current one, moving out the real current tenant leaves the flat pointing at the past tenant → never "vacant" → missing from the dropdown.
+
+**Local reproduction (2026-11-26):** flat 101 — added current tenant A, then back-dated past tenant B (2024) → flat's current tenant became B; moved A out → flat's current tenant stayed "B (Active)", flat 101 absent from the vacant list. Test data removed afterwards; flat 101 verified vacant again.
+
+**Agreed solution**
+- Only give a tenant the flat's current-tenant slot if their lease covers **today**.
+- After move-out / status change / delete / apartment change, **recalculate** the flat's current tenant from its actual leases instead of the equality check.
+- ~~One-time prod data repair~~ — **dropped**: we never touch prod data, and prod has 0 stuck flats anyway.
+
+**Prod diagnostic (read-only)** — to confirm 502:
+```sql
+SELECT a.flat_number, ct.full_name AS current_tenant, ct.status, ct.lease_start_date, ct.lease_end_date
+FROM apartments a LEFT JOIN tenants ct ON ct.id = a.current_tenant_id
+WHERE a.flat_number = '502';
+```
+**Prod result — round 1 (2026-11-26, `sql/prod-diagnostics.sql`):**
+- Flat 502 (building ARDH, the only non-deleted 502): one tenant on record, **Deepak Kumar, Active, lease 2026-07-25 → open**, correctly set as the flat's current tenant. No other tenant (deleted or not) on that apartment row.
+- **No** flat in prod has a wrong current-tenant pointer; **no** flat is marked vacant while an active lease covers today.
+- ⇒ The bug reproduced locally is real in the code, but is **not** what happened to 502 in prod. The cause of the video's behaviour is still unknown.
+
+**Prod result — round 2 (2026-11-26, `sql/prod-diagnostics-2.sql`):** activity timeline of flat 502 (times UTC):
+
+| When (UTC) | Event |
+|---|---|
+| 2026-08-31 19:23 | Flat 502 created; tenant **Shaik Aadil Thulla Basha** moved in |
+| 2026-09-08 / 09-09 | Flat 502 (with many other flats) deleted and restored, twice |
+| 2026-09-21 14:09 | Tenant **Deepak Kumar** moved in |
+| 2026-11-24 03:51 | 23 rent income records for 502 created (bulk upload) |
+| 2026-11-24 20:26:24 | **Deepak Kumar moved out** |
+| 2026-11-24 20:27:35 | **Jay prakash moved into 502** — i.e. adding a tenant to 502 **worked**, ~70 s after the move-out |
+
+Current state contradicts that history:
+- The only tenant row linked to 502 is named **"Deepak Kumar"**, Active, lease from 2026-07-25 — but its `created_at` is **2026-11-24 20:27:34**, the exact moment "Jay prakash" was created. The original Deepak row (moved out) and Shaik's row are no longer linked to 502.
+- **No move-out record exists** anywhere in the last 60 days, although the MoveOut activity was logged.
+- No Tenant / move-out rows in deleted history.
+- Code fact: **permanent delete** (`DeletedHistoryService.DeletePermanently`) hard-deletes the tenant **and its move-out records** and also **removes the deleted-history row**, leaving no trace except activities.
+- Working theory: after the move-out and new add, the records were changed by hand — the new tenant row edited to "Deepak Kumar" with a July lease, and the original Deepak tenant deleted then permanently deleted (taking the move-out record with it). If so, 502 is now legitimately "occupied" by that row, which is why it no longer appears as vacant.
+- Round 3 (`sql/prod-diagnostics-3.sql`) follows the three tenant names through tenants, activities and notifications to confirm. _Result: pending._
+
+**Video context (from developer, 2026-11-26):** recorded **2026-11-25 morning**, building **ARDH**, on the **live site** (ardh.co.in). In IST (UTC+5:30) the move-out was **01:56 IST** and the successful add of Jay prakash **01:57 IST** on 2026-11-25 — same day as the video.
+
+**Second theory — stale list in the browser (not yet proven):**
+- The live frontend *does* invalidate apartment queries after a move-out (confirmed in the deployed `tenant.hook` chunk), so in a single tab the add form refetches.
+- But the app's React Query defaults are `staleTime: 5 min` and `refetchOnWindowFocus: false` (`ardh-frontend/src/api/queryClient.js`). Another tab/window, or another user's browser, that loaded the vacant-flat list before the move-out keeps showing the old list (without 502) for up to 5 minutes; a refresh fixes it.
+- A 70-second gap between move-out and successful add fits "tried → 502 missing → refreshed → added".
+- If confirmed, fix = always refetch the vacant-apartment options when the add-tenant form opens (`staleTime: 0` / `refetchOnMount: 'always'` for that select), and refetch on window focus for key lists.
+- **Ruled out** by round 3 + video details (below).
+
+**Prod result — round 3 (2026-11-26, `sql/prod-diagnostics-3.sql`)** — tenant-level timeline (UTC; IST = +5:30):
+
+| When (UTC) | Event | Tenant row |
+|---|---|---|
+| 2026-08-31 19:23 | Shaik Aadil Thulla Basha moved into 502 | `98A6BC72…` |
+| 2026-09-08 17:10 | Shaik Aadil Thulla Basha deleted (row since permanently deleted) | `98A6BC72…` |
+| 2026-09-21 14:09 | Deepak Kumar moved into 502 | `F4BB6CB8…` |
+| 2026-11-24 20:15, 20:17 | Deepak Kumar details updated (twice) | `F4BB6CB8…` |
+| 2026-11-24 20:26 | **Deepak Kumar moved out** of 502 | `F4BB6CB8…` |
+| 2026-11-24 20:27 | **Jay prakash added to 502** (flat was offered — add worked) | `804336F1…` |
+| 2026-11-24 20:30 | **Original Deepak Kumar deleted**, later **permanently deleted** (row, move-out record and deleted-history row all gone) | `F4BB6CB8…` |
+| 2026-11-24 20:35 | **Jay prakash's row edited → renamed "Deepak Kumar", lease start 2026-07-25** | `804336F1…` |
+
+**Video details (developer, 2026-11-26):** no move-out shown in the video — only the new-tenant entry; no refresh; no search; the flat dropdown showed nothing initially (i.e. no vacant flats in ARDH at that moment).
+
+**Final conclusion**
+- By the time of the video (2026-11-25 morning), flat 502 had an **Active** tenant ("Deepak Kumar" = the renamed Jay prakash row). An occupied flat is correctly excluded from the add-tenant list. **The system behaved as designed.**
+- The hand edits effectively undid the move-out. Correcting 502 is the **client's** job in the app (Edit or Move Out on the current record). **We do not touch prod data** (hard rule — see STATUS.md); our response is the explanation only.
+- **Who:** the current 502 tenant row (`804336F1…`) was created **and** last updated by the admin login **`mabdur10493@gmail.com`** (checked 2026-11-26). The deletion/permanent deletion of the original Deepak row is not attributable (no trace kept).
+- Contributing weakness: **permanent delete leaves no audit trail** (removes the deleted-history row, logs no activity) — this made the investigation hard.
+
+**Revised scope for P-05**
+- Client reply: explain what happened to 502 and ask who should be on that flat now. (Draft in CLIENT_REPLIES.txt.)
+- Preventive code fix (still worth doing, small): current-tenant slot only for leases covering today + recalculate on move-out/status change/delete/apartment change.
+- ~~One-time prod data repair~~ — **not needed** (0 stuck flats in prod).
+- Optional improvement: log an activity on permanent delete (who / what / when) so such changes are traceable.
