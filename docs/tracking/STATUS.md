@@ -65,6 +65,12 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 
 ## Open items / pending actions
 
+> **Paused 2026-11-27 — pick up here next session.** Release + frontend follow-up are live. Client message sent by the developer (short version, no account details). Still to do, in order:
+> 1. Push the backend `roy` docs commits (`git push origin roy` in ARDH-Backend) — the push from Claude was blocked by the safety check.
+> 2. Wait for the client to confirm the live site; then decide how long to keep backups `/root/backups/2026-11-26-2134/`, `/root/backups/2026-11-26-2255/` and the PC copy in `C:\Users\ROY\Desktop\works\ardh-prod-backups\`.
+> 3. Set up a read-only GitHub deploy key on the VPS before the next release (DEPLOYMENT_SAFETY.md §3.6).
+> 4. **Cleanup phase** — prepare the list (section "Cleanup candidates" below + code-health items), get approval, then remove.
+
 - [x] Run the P-05 / P-03 diagnostics on prod (read-only, 3 rounds) and record results in ISSUES.md.
 - [ ] **Send the client replies** for P-01…P-05 (all ready in [CLIENT_REPLIES.txt](CLIENT_REPLIES.txt)); mark each SENT with the date.
 - [x] Design implementation batches and plan → [PLAN.md](PLAN.md).
