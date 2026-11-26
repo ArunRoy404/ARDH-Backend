@@ -10,7 +10,8 @@ _Created: 2026-11-26_
 
 1. **Code only — never touch production data.** On prod we only deploy reviewed code, take DB backups, restore one if a deploy fails, and run read-only checks. Any EF migration must be schema-only; a migration that rewrites existing rows needs explicit approval first.
 2. **Branch:** all work on `roy` in both repos. Each batch = one or more commits on `roy`, then a PR `roy → main`.
-3. **Flow per batch:** spec → Codex builds on `roy` → Claude reviews the diff against the spec + tests locally (backend `run.bat`, frontend `npm run dev`, local DB) → Codex fixes review findings → merge → backup → deploy → verify → log → client reply.
+3. **Flow per batch:** spec → Codex builds on `roy` → Claude reviews the diff against the spec + tests locally (backend `run.bat`, frontend `npm run dev`, local DB) → Codex fixes review findings → batch marked "Ready".
+   **Deployment (decided 2026-11-27): ONE combined release after ALL 4 batches are done** — then merge → backup → deploy backend + frontend → verify → log → client replies. Batches are not deployed individually.
 4. **No surprise scope.** Codex changes only what the spec lists. Anything else it thinks should change goes in its summary, not the diff.
 5. **One repo at a time.** Within a batch: backend Codex run → Claude review (+ fixes) → confirmed working → only then the frontend Codex run → review. Never both repos in parallel.
 6. **Who does what:** Claude (this session) writes specs/prompts, reviews and commits/merges; Codex (VS Code, one session per repo) implements and writes a report file to `docs/tracking/reports/`. Claude says each time whether to start a **new** Codex session or continue the same one.
@@ -60,7 +61,9 @@ So each deploy ships only that batch's changes.
 
 ---
 
-## Release procedure (every batch)
+## Release procedure (one combined release after Batch 4)
+
+Before the release: run a full regression pass on the local app covering all 4 batches together (each batch's acceptance checks again), since they ship at once.
 
 ### Before deploying
 1. Review passed, local manual verification done, PR merged `roy → main` (backend) — frontend builds from the reviewed `roy`/`main` commit.
@@ -82,4 +85,4 @@ So each deploy ships only that batch's changes.
 
 ### Rollback
 - Backend: `git checkout <previous sha>` on the VPS → rebuild → up. DB restore from the pre-deploy backup **only** if the deploy damaged the database (not expected — no migrations).
-- Frontend: re-run the deploy from the previous commit (`ea89899` for Batch 1).
+- Frontend: re-run the deploy from the previous commit (`ea89899` = what is live today).
