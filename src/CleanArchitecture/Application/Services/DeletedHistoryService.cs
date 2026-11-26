@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CleanArchitecture.Application.Common.Exceptions;
 using CleanArchitecture.Application.Common.Interfaces;
+using CleanArchitecture.Application.Common.Utilities;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Shared.Models;
 using CleanArchitecture.Shared.Models.DeletedHistory;
@@ -137,6 +138,18 @@ public class DeletedHistoryService(IUnitOfWork unitOfWork, ICurrentUser currentU
                 if (tenant != null)
                 {
                     tenant.IsDeleted = false;
+                    var tenantApartment = await _unitOfWork.ApartmentRepository.FirstOrDefaultAsync(x => x.Id == tenant.ApartmentId && !x.IsDeleted);
+                    if (tenantApartment != null && ApartmentOccupancyHelper.HoldsOrAwaitsFlat(tenant, DateTime.UtcNow.Date))
+                    {
+                        var currentTenantId = await ApartmentOccupancyHelper.ResolveCurrentTenantIdAsync(_unitOfWork, tenantApartment.Id, null, tenant);
+                        if (tenantApartment.CurrentTenantId != currentTenantId)
+                        {
+                            tenantApartment.CurrentTenantId = currentTenantId;
+                            tenantApartment.UpdatedAt = DateTime.UtcNow;
+                            _unitOfWork.ApartmentRepository.Update(tenantApartment);
+                        }
+                    }
+
                     tenant.UpdatedAt = DateTime.UtcNow;
                     _unitOfWork.TenantRepository.Update(tenant);
                 }

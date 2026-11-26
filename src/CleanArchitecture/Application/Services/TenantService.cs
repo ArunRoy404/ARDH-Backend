@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CleanArchitecture.Application.Common.Exceptions;
 using CleanArchitecture.Application.Common.Interfaces;
+using CleanArchitecture.Application.Common.Utilities;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Shared.Domain.Enums;
 using CleanArchitecture.Shared.Models;
@@ -356,10 +357,14 @@ public class TenantService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IAc
             CreatedAt = DateTime.UtcNow
         };
 
-        if (newTenantStatus == TenantStatus.Active)
+        if (ApartmentOccupancyHelper.HoldsOrAwaitsFlat(tenant, DateTime.UtcNow.Date))
         {
-            apartment.CurrentTenantId = tenant.Id;
-            apartment.UpdatedAt = DateTime.UtcNow;
+            var currentTenantId = await ApartmentOccupancyHelper.ResolveCurrentTenantIdAsync(_unitOfWork, apartment.Id, null, tenant);
+            if (apartment.CurrentTenantId != currentTenantId)
+            {
+                apartment.CurrentTenantId = currentTenantId;
+                apartment.UpdatedAt = DateTime.UtcNow;
+            }
         }
 
         await _unitOfWork.ExecuteTransactionAsync(async () =>
@@ -454,40 +459,33 @@ public class TenantService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IAc
         tenant.UpdatedAt = DateTime.UtcNow;
         tenant.UpdatedBy = _currentUser.GetCurrentUserId();
 
-        if (oldApartmentId != request.ApartmentId)
+        var apartmentChanged = oldApartmentId != requestedApartment.Id;
+        if (apartmentChanged)
         {
             var oldApartment = await _unitOfWork.ApartmentRepository.FirstOrDefaultAsync(x => x.Id == oldApartmentId);
             if (oldApartment != null && oldApartment.CurrentTenantId == tenant.Id)
             {
-                oldApartment.CurrentTenantId = null;
+                oldApartment.CurrentTenantId = await ApartmentOccupancyHelper.ResolveCurrentTenantIdAsync(_unitOfWork, oldApartment.Id, tenant.Id, null);
                 oldApartment.UpdatedAt = DateTime.UtcNow;
                 _unitOfWork.ApartmentRepository.Update(oldApartment);
             }
-
-            if (newStatus == TenantStatus.Active)
-            {
-                requestedApartment.CurrentTenantId = tenant.Id;
-                requestedApartment.UpdatedAt = DateTime.UtcNow;
-                _unitOfWork.ApartmentRepository.Update(requestedApartment);
-            }
         }
-        else
+
+        var currentTenantId = requestedApartment.CurrentTenantId;
+        if (ApartmentOccupancyHelper.HoldsOrAwaitsFlat(tenant, DateTime.UtcNow.Date))
         {
-            if (oldStatus == TenantStatus.Active && newStatus != TenantStatus.Active)
-            {
-                if (requestedApartment.CurrentTenantId == tenant.Id)
-                {
-                    requestedApartment.CurrentTenantId = null;
-                    requestedApartment.UpdatedAt = DateTime.UtcNow;
-                    _unitOfWork.ApartmentRepository.Update(requestedApartment);
-                }
-            }
-            else if (oldStatus != TenantStatus.Active && newStatus == TenantStatus.Active)
-            {
-                requestedApartment.CurrentTenantId = tenant.Id;
-                requestedApartment.UpdatedAt = DateTime.UtcNow;
-                _unitOfWork.ApartmentRepository.Update(requestedApartment);
-            }
+            currentTenantId = await ApartmentOccupancyHelper.ResolveCurrentTenantIdAsync(_unitOfWork, requestedApartment.Id, null, tenant);
+        }
+        else if (!apartmentChanged && currentTenantId == tenant.Id)
+        {
+            currentTenantId = await ApartmentOccupancyHelper.ResolveCurrentTenantIdAsync(_unitOfWork, requestedApartment.Id, tenant.Id, null);
+        }
+
+        if (requestedApartment.CurrentTenantId != currentTenantId)
+        {
+            requestedApartment.CurrentTenantId = currentTenantId;
+            requestedApartment.UpdatedAt = DateTime.UtcNow;
+            _unitOfWork.ApartmentRepository.Update(requestedApartment);
         }
 
         if (tenant.MonthlyRent != oldMonthlyRent)
@@ -555,7 +553,7 @@ public class TenantService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IAc
         var apartment = await _unitOfWork.ApartmentRepository.FirstOrDefaultAsync(x => x.Id == tenant.ApartmentId);
         if (apartment != null && apartment.CurrentTenantId == tenant.Id)
         {
-            apartment.CurrentTenantId = null;
+            apartment.CurrentTenantId = await ApartmentOccupancyHelper.ResolveCurrentTenantIdAsync(_unitOfWork, apartment.Id, tenant.Id, null);
             apartment.UpdatedAt = DateTime.UtcNow;
             _unitOfWork.ApartmentRepository.Update(apartment);
         }
