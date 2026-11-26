@@ -7,11 +7,9 @@ using CleanArchitecture.Application.Common;
 using CleanArchitecture.Application.Common.Utilities;
 using CleanArchitecture.Domain.Constants;
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Reflection;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,17 +22,6 @@ namespace CleanArchitecture.Web.Controller;
 [Route("api/upload")]
 public class UploadController(AppSettings appSettings, IWebHostEnvironment environment) : BaseController
 {
-    // BulkAttachmentLimits exposes a predicate and keeps the underlying collections private.
-    private static readonly string[] AttachmentZipExtensions = typeof(BulkAttachmentLimits)
-        .GetFields(BindingFlags.NonPublic | BindingFlags.Static)
-        .Select(field => field.GetValue(null))
-        .OfType<IEnumerable<string>>()
-        .SelectMany(extensions => extensions)
-        .Where(BulkAttachmentLimits.IsAllowedExtension)
-        .Distinct(StringComparer.OrdinalIgnoreCase)
-        .OrderBy(extension => extension, StringComparer.Ordinal)
-        .ToArray();
-
     private readonly AppSettings _appSettings = appSettings;
     private readonly IWebHostEnvironment _environment = environment;
 
@@ -172,7 +159,7 @@ public class UploadController(AppSettings appSettings, IWebHostEnvironment envir
         }
 
         var (maxZipSizeMb, maxFileSizeMb, maxFiles) = await ReadAttachmentZipLimitsAsync(unitOfWork);
-        return new JsonResult(new { maxZipSizeMb, maxFileSizeMb, maxFiles, allowedExtensions = AttachmentZipExtensions });
+        return new JsonResult(new { maxZipSizeMb, maxFileSizeMb, maxFiles, allowedExtensions = BulkAttachmentLimits.AllowedExtensions });
     }
 
     private static async Task<(int MaxZipSizeMb, int MaxFileSizeMb, int MaxFiles)> ReadAttachmentZipLimitsAsync(IUnitOfWork unitOfWork)

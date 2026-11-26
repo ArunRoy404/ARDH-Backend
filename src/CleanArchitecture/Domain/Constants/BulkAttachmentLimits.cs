@@ -35,6 +35,11 @@ public static class BulkAttachmentLimits
         ".DS_Store", "Thumbs.db", "desktop.ini"
     };
 
+    public static IReadOnlyList<string> AllowedExtensions { get; } = Array.AsReadOnly(
+        ImageExtensions.Union(DocumentExtensions, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(extension => extension, StringComparer.Ordinal)
+            .ToArray());
+
     public static bool IsImageExtension(string extension) => ImageExtensions.Contains(extension);
 
     public static bool IsAllowedExtension(string extension) =>
