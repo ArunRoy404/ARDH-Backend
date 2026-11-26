@@ -10906,6 +10906,43 @@
           ]
         },
         {
+          "name": "Bulk delete",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"<uuid>\",\n    \"<uuid>\"\n  ],\n  \"password\": \"<admin password>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/equipment/bulk-delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipment",
+                "bulk-delete"
+              ]
+            },
+            "description": "Soft-deletes up to 100 distinct record IDs with one admin password in the JSON body. Duplicates are ignored and partial success is reported. HTTP 200 includes data.deleted (count) and data.failed (array of { id, reason })."
+          },
+          "response": []
+        },
+        {
           "name": "E-06. Update Equipment Status",
           "request": {
             "auth": {
@@ -12035,6 +12072,43 @@
               "body": "{\n    \"success\": false,\n    \"message\": \"AMC Contract with ID 'f2a3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\",\n    \"errors\": [\n        {\n            \"code\": \"CleanArchitecture.not_found\",\n            \"message\": \"AMC Contract with ID 'f2a3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\",\n            \"errorMessage\": \"AMC Contract with ID 'f2a3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\"\n        }\n    ]\n}"
             }
           ]
+        },
+        {
+          "name": "Bulk delete",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"<uuid>\",\n    \"<uuid>\"\n  ],\n  \"password\": \"<admin password>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/amc-contracts/bulk-delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "amc-contracts",
+                "bulk-delete"
+              ]
+            },
+            "description": "Soft-deletes up to 100 distinct record IDs with one admin password in the JSON body. Duplicates are ignored and partial success is reported. HTTP 200 includes data.deleted (count) and data.failed (array of { id, reason })."
+          },
+          "response": []
         }
       ]
     },
@@ -12958,6 +13032,43 @@
               "body": "{\n    \"success\": false,\n    \"message\": \"Maintenance request with ID 'c1f3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\",\n    \"errors\": [\n        {\n            \"code\": \"CleanArchitecture.not_found\",\n            \"message\": \"Maintenance request with ID 'c1f3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\",\n            \"errorMessage\": \"Maintenance request with ID 'c1f3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\"\n        }\n    ]\n}"
             }
           ]
+        },
+        {
+          "name": "Bulk delete",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"<uuid>\",\n    \"<uuid>\"\n  ],\n  \"password\": \"<admin password>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/bulk-delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "bulk-delete"
+              ]
+            },
+            "description": "Soft-deletes up to 100 distinct record IDs with one admin password in the JSON body. Duplicates are ignored and partial success is reported. HTTP 200 includes data.deleted (count) and data.failed (array of { id, reason })."
+          },
+          "response": []
         },
         {
           "name": "M-06. Update Maintenance Status",
@@ -14369,6 +14480,43 @@
               "body": "{\n    \"success\": false,\n    \"message\": \"Income record with ID 'f4b3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\",\n    \"errors\": [\n        {\n            \"code\": \"CleanArchitecture.not_found\",\n            \"message\": \"Income record with ID 'f4b3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\",\n            \"errorMessage\": \"Income record with ID 'f4b3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\"\n        }\n    ]\n}"
             }
           ]
+        },
+        {
+          "name": "Bulk delete",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"<uuid>\",\n    \"<uuid>\"\n  ],\n  \"password\": \"<admin password>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/income/bulk-delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "income",
+                "bulk-delete"
+              ]
+            },
+            "description": "Soft-deletes up to 100 distinct record IDs with one admin password in the JSON body. Duplicates are ignored and partial success is reported. HTTP 200 includes data.deleted (count) and data.failed (array of { id, reason })."
+          },
+          "response": []
         },
         {
           "name": "I-06. Update Income Status",
@@ -15840,6 +15988,43 @@
               "body": "{\n    \"success\": false,\n    \"message\": \"Expense record with ID 'e4c7b822-29c4-52a8-ad29-c8be5d491f40' was not found.\",\n    \"errors\": [\n        {\n            \"code\": \"CleanArchitecture.not_found\",\n            \"message\": \"Expense record with ID 'e4c7b822-29c4-52a8-ad29-c8be5d491f40' was not found.\",\n            \"errorMessage\": \"Expense record with ID 'e4c7b822-29c4-52a8-ad29-c8be5d491f40' was not found.\"\n        }\n    ]\n}"
             }
           ]
+        },
+        {
+          "name": "Bulk delete",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"<uuid>\",\n    \"<uuid>\"\n  ],\n  \"password\": \"<admin password>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/expenses/bulk-delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expenses",
+                "bulk-delete"
+              ]
+            },
+            "description": "Soft-deletes up to 100 distinct record IDs with one admin password in the JSON body. Duplicates are ignored and partial success is reported. HTTP 200 includes data.deleted (count) and data.failed (array of { id, reason })."
+          },
+          "response": []
         },
         {
           "name": "EX-06. Update Expense Status",
