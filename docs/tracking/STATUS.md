@@ -41,7 +41,7 @@ Statuses: `Open` → `Analyzed` → `Designed` → `Building` → `In review` �
 | ID | Issue | Repo(s) | Status | Next step |
 |---|---|---|---|---|
 | P-01 | List resets to page 1 after "View Details" | Frontend | **Built & review PASSED** (`2c7c605`, browser-tested) — [reports/BATCH-1-frontend-review.md](reports/BATCH-1-frontend-review.md) | Ready — ships in the combined release |
-| P-02 | Bulk delete with a single password | Backend + Frontend | **Designed** — [specs/BATCH-3.md](specs/BATCH-3.md) | Codex build (backend first) |
+| P-02 | Bulk delete with a single password | Backend + Frontend | Backend **built & review PASSED** (`fc5034c`, `4695341`, 62/62 local checks) — [reports/BATCH-3-backend-review.md](reports/BATCH-3-backend-review.md) | Codex frontend build |
 | P-03 | Excel bulk-upload attachments don't open (zip upload) | Backend + Frontend | Analyzed, decisions agreed. Prod: 0 broken attachments → no repair needed; zip is for future uploads | Write spec |
 | P-04 | Occupancy report: flat filter + received income | Backend + Frontend | **Built & review PASSED** — backend `412003e`, `dd84ddd`; frontend `b54fe80` (25/25 browser checks) — [backend review](reports/BATCH-2-backend-review.md), [frontend review](reports/BATCH-2-frontend-review.md) | Ready — ships in the combined release |
 | P-05 | Flat not offered for new tenant after move-out (flat 502) | Backend | **Root cause found on prod: records hand-edited (not a system fault).** Preventive fix + permanent-delete audit trail **built & review PASSED** (`2382ade`, `889f4f7`, 15/15 local checks) — [reports/BATCH-1-backend-review.md](reports/BATCH-1-backend-review.md) | Send client explanation; ready — ships in the combined release |
@@ -86,6 +86,7 @@ To be reviewed at the end of the round:
 
 - Backend: `POSTMAN_AND_FRONTEND_CHANGES.md`, `permanent_delete_warnings.json`, `masterData/`
 - Frontend: `permanent_delete_warnings.json`
+- Backend hardening (later): single deletes accept the admin password in the URL query; repository single-record lookups include soft-deleted rows (single delete can re-delete).
 - Backend maintenance: AutoMapper 12.0.1 has a known vulnerability advisory (NU1903 build warning).
 - Frontend: occupancy report loading skeleton sized for 8 columns (table now has 10).
 - Frontend code health (noticed in Batch 1 review): repo-wide lint debt (29 errors / 15 warnings), nested-button warning in `Logout.jsx`, unwired search box in `OwnerPropertiesList`, Vite `<path-to-image>` build warning.
@@ -113,6 +114,7 @@ To be reviewed at the end of the round:
 |---|---|
 | 2026-11-26 | Tracker created. Local env set up. P-01 … P-05 analyzed against the code; decisions for P-02/P-03/P-04 agreed. |
 | 2026-11-26 | Work order agreed (easiest first, 4 batches). Client-reply file added. Prod diagnostic script added (`sql/prod-diagnostics.sql`). |
+| 2026-11-27 | Batch 3 backend built by Codex (`fc5034c`, `4695341`); Claude review passed (62/62 checks across 5 modules). |
 | 2026-11-27 | Batch 3 spec written (P-02 bulk delete, 5 modules). |
 | 2026-11-27 | Batch 2 frontend built by Codex (`b54fe80`); Claude review passed (25/25 browser checks). **Batch 2 complete.** |
 | 2026-11-27 | Batch 2 backend built by Codex (`412003e`, `dd84ddd`); Claude review passed (income rules verified locally). |
