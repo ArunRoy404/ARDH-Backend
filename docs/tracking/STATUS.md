@@ -74,7 +74,7 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [x] Batch 2: Codex backend → review → Codex frontend → review — PASSED.
 - [x] Batch 3 spec written → [specs/BATCH-3.md](specs/BATCH-3.md).
 - [x] Batch 3: Codex backend → review → Codex frontend → review — PASSED.
-- [ ] **Security fix found in Batch 3 review:** delete dialog logs the admin password to the browser console (pre-existing, live in prod) — decide fix.
+- [ ] **Batch 3 fix-up (approved 2026-11-27):** F1 remove admin-password console logging in `CommonDeleteDialog` (pre-existing, live in prod); F2 correct "permanently delete" wording; F3 refresh equipment after maintenance deletes — [prompts/BATCH-3-frontend-fixup.md](prompts/BATCH-3-frontend-fixup.md).
 - [ ] Batch 4 spec → Codex → review.
 - [ ] **Combined release after Batch 4** (decided 2026-11-27): full local regression → push `roy` → `main` → prod DB backup → backend deploy → frontend deploy → verify → log → client replies.
 - [ ] Specs for Batches 2–4 (written one batch at a time, after the previous ships).
