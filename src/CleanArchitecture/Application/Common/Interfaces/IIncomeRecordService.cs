@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using CleanArchitecture.Shared.Domain.Enums;
 using CleanArchitecture.Shared.Models;
+using CleanArchitecture.Shared.Models.BulkDelete;
 using CleanArchitecture.Shared.Models.Income;
 
 namespace CleanArchitecture.Application.Common.Interfaces;
@@ -28,6 +30,7 @@ public interface IIncomeRecordService
     Task Update(Guid id, IncomeRecordUpdateRequest request, CancellationToken cancellationToken);
 
     Task Delete(Guid id, CancellationToken cancellationToken);
+    Task<BulkDeleteResult> BulkDelete(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
     Task UpdateStatus(Guid id, IncomeRecordStatusUpdateRequest request, CancellationToken cancellationToken);
 

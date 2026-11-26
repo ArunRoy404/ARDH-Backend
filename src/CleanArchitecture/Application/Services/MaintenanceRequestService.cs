@@ -9,6 +9,7 @@ using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Shared.Domain.Enums;
 using CleanArchitecture.Shared.Models;
+using CleanArchitecture.Shared.Models.BulkDelete;
 using CleanArchitecture.Shared.Models.Maintenance;
 using CleanArchitecture.Shared.Models.Building;
 using CleanArchitecture.Shared.Models.Apartment;
@@ -624,6 +625,66 @@ public class MaintenanceRequestService(
         var maintenanceRequest = await _unitOfWork.MaintenanceRequestRepository.FirstOrDefaultAsync(x => x.Id == id)
             ?? throw MaintenanceRequestException.NotFoundException($"Maintenance request with ID '{id}' was not found.");
 
+        await SoftDeleteAsync(maintenanceRequest, cancellationToken);
+
+        await _notificationService.CreateNotificationInternal("operations", "Maintenance Request Deleted", $"Request '{maintenanceRequest.Title}' was deleted.", cancellationToken);
+    }
+
+    public async Task<BulkDeleteResult> BulkDelete(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        var result = new BulkDeleteResult();
+        var seenIds = new HashSet<Guid>();
+        var distinctIds = ids.Where(seenIds.Add).ToList();
+
+        for (var index = 0; index < distinctIds.Count; index++)
+        {
+            var id = distinctIds[index];
+            var maintenanceRequest = await _unitOfWork.MaintenanceRequestRepository.FirstOrDefaultAsync(x => x.Id == id);
+            if (maintenanceRequest == null || maintenanceRequest.IsDeleted)
+            {
+                result.Failed.Add(new BulkDeleteFailure { Id = id, Reason = "Record not found or already deleted." });
+                continue;
+            }
+
+            try
+            {
+                await SoftDeleteAsync(maintenanceRequest, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                // Discard failed changes before the summary notification saves.
+                _unitOfWork.ClearChangeTracker();
+                result.Failed.Add(new BulkDeleteFailure { Id = id, Reason = ex.Message });
+                foreach (var remainingId in distinctIds.Skip(index + 1))
+                {
+                    result.Failed.Add(new BulkDeleteFailure
+                    {
+                        Id = remainingId,
+                        Reason = "Not processed because an earlier error stopped the bulk delete."
+                    });
+                }
+                break;
+            }
+
+            result.Deleted++;
+            // A later request may load and update the same equipment as a new instance.
+            _unitOfWork.ClearChangeTracker();
+        }
+
+        if (result.Deleted > 0)
+        {
+            await _notificationService.CreateNotificationInternal(
+                "operations",
+                "Maintenance Requests Deleted",
+                $"{result.Deleted} maintenance requests were deleted.",
+                cancellationToken);
+        }
+
+        return result;
+    }
+
+    private async Task SoftDeleteAsync(MaintenanceRequest maintenanceRequest, CancellationToken cancellationToken)
+    {
         var now = DateTime.UtcNow;
         var userId = _currentUser.GetCurrentUserId();
 
@@ -655,8 +716,6 @@ public class MaintenanceRequestService(
         await _unitOfWork.DeletedHistoryRepository.AddAsync(history);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        await _notificationService.CreateNotificationInternal("operations", "Maintenance Request Deleted", $"Request '{maintenanceRequest.Title}' was deleted.", cancellationToken);
     }
 
     public async Task UpdateStatus(Guid id, MaintenanceRequestStatusUpdateRequest request, CancellationToken cancellationToken)

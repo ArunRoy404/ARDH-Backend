@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CleanArchitecture.Application.Common.Exceptions;
 using CleanArchitecture.Application.Common.Interfaces;
+using CleanArchitecture.Application.Common.Utilities;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Shared.Domain.Enums;
 using CleanArchitecture.Shared.Models.Tenant;
@@ -55,7 +56,7 @@ public class TenantMoveOutService(IUnitOfWork unitOfWork, ICurrentUser currentUs
         var apartment = await _unitOfWork.ApartmentRepository.FirstOrDefaultAsync(x => x.Id == tenant.ApartmentId);
         if (apartment != null && apartment.CurrentTenantId == tenant.Id)
         {
-            apartment.CurrentTenantId = null;
+            apartment.CurrentTenantId = await ApartmentOccupancyHelper.ResolveCurrentTenantIdAsync(_unitOfWork, apartment.Id, tenant.Id, null);
             apartment.UpdatedAt = DateTime.UtcNow;
         }
 

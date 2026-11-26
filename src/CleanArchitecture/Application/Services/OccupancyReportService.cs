@@ -7,6 +7,7 @@ using CleanArchitecture.Application.Common.Exceptions;
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Application.Common.Utilities;
 using CleanArchitecture.Domain.Entities;
+using CleanArchitecture.Shared.Domain.Enums;
 using CleanArchitecture.Shared.Models;
 using CleanArchitecture.Shared.Models.Occupancy;
 
@@ -18,13 +19,14 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
 
     public async Task<PaginatedList<OccupancyReportItemViewModel>> GetOccupancyReport(
         Guid? buildingId,
+        Guid? apartmentId,
         DateTime fromDate,
         DateTime toDate,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
     {
-        var allItems = await BuildReportItems(buildingId, fromDate, toDate);
+        var allItems = await BuildReportItems(buildingId, apartmentId, fromDate, toDate);
 
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -41,11 +43,12 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
 
     public async Task<OccupancyReportSummaryViewModel> GetOccupancyReportSummary(
         Guid? buildingId,
+        Guid? apartmentId,
         DateTime fromDate,
         DateTime toDate,
         CancellationToken cancellationToken)
     {
-        var items = await BuildReportItems(buildingId, fromDate, toDate);
+        var items = await BuildReportItems(buildingId, apartmentId, fromDate, toDate);
 
         return new OccupancyReportSummaryViewModel
         {
@@ -55,21 +58,24 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
             TotalVacantDays = items.Sum(x => x.VacantDays),
             TotalExpectedOccupiedRent = items.Sum(x => x.ExpectedOccupiedRent),
             TotalVacancyRentValue = items.Sum(x => x.VacancyRentValue),
-            TotalPotentialRent = items.Sum(x => x.TotalPotentialRent)
+            TotalPotentialRent = items.Sum(x => x.TotalPotentialRent),
+            TotalReceivedRent = items.Sum(x => x.ReceivedRent),
+            TotalOtherReceived = items.Sum(x => x.OtherReceived)
         };
     }
 
     public async Task<byte[]> ExportOccupancyReportToXlsx(
         Guid? buildingId,
+        Guid? apartmentId,
         DateTime fromDate,
         DateTime toDate,
         CancellationToken cancellationToken)
     {
-        var items = await BuildReportItems(buildingId, fromDate, toDate);
+        var items = await BuildReportItems(buildingId, apartmentId, fromDate, toDate);
 
         var rows = new List<List<string>>
         {
-            new() { "BuildingName", "FlatNumber", "TotalReportDays", "OccupiedDays", "VacantDays", "OccupiedDuration", "VacantDuration", "ExpectedOccupiedRent", "VacancyRentValue", "TotalPotentialRent" }
+            new() { "BuildingName", "FlatNumber", "TotalReportDays", "OccupiedDays", "VacantDays", "OccupiedDuration", "VacantDuration", "ExpectedOccupiedRent", "VacancyRentValue", "TotalPotentialRent", "ReceivedRent", "OtherReceived" }
         };
 
         foreach (var item in items.OrderBy(x => x.BuildingName).ThenBy(x => x.FlatNumber))
@@ -85,14 +91,16 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
                 item.VacantDurationDisplay,
                 item.ExpectedOccupiedRent.ToString("F2"),
                 item.VacancyRentValue.ToString("F2"),
-                item.TotalPotentialRent.ToString("F2")
+                item.TotalPotentialRent.ToString("F2"),
+                item.ReceivedRent.ToString("F2"),
+                item.OtherReceived.ToString("F2")
             });
         }
 
         return XlsxHelper.BuildXlsx(rows, "Occupancy");
     }
 
-    private async Task<List<OccupancyReportItemViewModel>> BuildReportItems(Guid? buildingId, DateTime fromDate, DateTime toDate)
+    private async Task<List<OccupancyReportItemViewModel>> BuildReportItems(Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate)
     {
         if (fromDate == default || toDate == default)
         {
@@ -113,9 +121,11 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
         }
 
         var hasBuildingFilter = buildingId.HasValue && buildingId.Value != Guid.Empty;
+        var hasApartmentFilter = apartmentId.HasValue && apartmentId.Value != Guid.Empty;
 
         var apartments = await _unitOfWork.ApartmentRepository.GetAllAsync(x =>
-            !hasBuildingFilter || x.BuildingId == buildingId!.Value);
+            (!hasBuildingFilter || x.BuildingId == buildingId!.Value) &&
+            (!hasApartmentFilter || x.Id == apartmentId!.Value));
 
         if (apartments.Count == 0)
         {
@@ -123,6 +133,18 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
         }
 
         var apartmentIds = apartments.Select(a => a.Id).ToList();
+        var incomeRecords = await _unitOfWork.IncomeRecordRepository.GetAllAsync(x =>
+            !x.IsDeleted &&
+            x.ApartmentId != null && apartmentIds.Contains(x.ApartmentId.Value) &&
+            (x.Status == IncomeStatus.Paid || x.Status == IncomeStatus.Partial) &&
+            x.PaymentDate.Date >= rangeStart && x.PaymentDate.Date <= clampedTo &&
+            x.IncomeType != IncomeType.SecurityDeposit);
+        var incomeByApartment = incomeRecords
+            .GroupBy(x => x.ApartmentId!.Value)
+            .ToDictionary(g => g.Key, g => (
+                ReceivedRent: g.Where(x => x.IncomeType == IncomeType.Rent).Sum(x => x.Amount),
+                OtherReceived: g.Where(x => x.IncomeType is IncomeType.Maintenance or IncomeType.WaterCharge or IncomeType.Others).Sum(x => x.Amount)));
+
         var buildingIds = apartments.Select(a => a.BuildingId).Distinct().ToList();
 
         var buildings = await _unitOfWork.BuildingRepository.GetAllAsync(x => buildingIds.Contains(x.Id));
@@ -173,6 +195,7 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
 
             var (occupiedMonths, occupiedRemDays) = OccupancyCalculationHelper.GetCalendarDurationFromDayCount(rangeStart, occupiedDays);
             var (vacantMonths, vacantRemDays) = OccupancyCalculationHelper.GetCalendarDurationFromDayCount(rangeStart, vacantDays);
+            var (receivedRent, otherReceived) = incomeByApartment.GetValueOrDefault(apartment.Id);
 
             results.Add(new OccupancyReportItemViewModel
             {
@@ -187,7 +210,9 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
                 VacantDurationDisplay = FormatDuration(vacantMonths, vacantRemDays),
                 ExpectedOccupiedRent = roundedExpectedOccupiedRent,
                 VacancyRentValue = roundedVacancyRentValue,
-                TotalPotentialRent = roundedExpectedOccupiedRent + roundedVacancyRentValue
+                TotalPotentialRent = roundedExpectedOccupiedRent + roundedVacancyRentValue,
+                ReceivedRent = Math.Round(receivedRent, 2, MidpointRounding.AwayFromZero),
+                OtherReceived = Math.Round(otherReceived, 2, MidpointRounding.AwayFromZero)
             });
         }
 

@@ -10,6 +10,7 @@ using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Shared.Domain.Enums;
 using CleanArchitecture.Shared.Models;
+using CleanArchitecture.Shared.Models.BulkDelete;
 using CleanArchitecture.Shared.Models.Expenses;
 using CleanArchitecture.Shared.Models.Vendor;
 using CleanArchitecture.Shared.Models.Building;
@@ -444,6 +445,68 @@ public class ExpenseRecordService(
         var record = await _unitOfWork.ExpenseRecordRepository.FirstOrDefaultAsync(x => x.Id == id)
             ?? throw ExpenseRecordException.NotFoundException($"Expense record with ID '{id}' was not found.");
 
+        await SoftDeleteAsync(record, cancellationToken);
+
+        await _notificationService.CreateNotificationInternal(
+            "finance",
+            "Expense Record Deleted",
+            $"Expense record of {record.Amount:N0} {ApplicationConstants.CurrencyCode} deleted.",
+            cancellationToken);
+    }
+
+    public async Task<BulkDeleteResult> BulkDelete(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        var result = new BulkDeleteResult();
+        var seenIds = new HashSet<Guid>();
+        var distinctIds = ids.Where(seenIds.Add).ToList();
+
+        for (var index = 0; index < distinctIds.Count; index++)
+        {
+            var id = distinctIds[index];
+            var record = await _unitOfWork.ExpenseRecordRepository.FirstOrDefaultAsync(x => x.Id == id);
+            if (record == null || record.IsDeleted)
+            {
+                result.Failed.Add(new BulkDeleteFailure { Id = id, Reason = "Record not found or already deleted." });
+                continue;
+            }
+
+            try
+            {
+                await SoftDeleteAsync(record, cancellationToken, saveBeforeActivity: false);
+            }
+            catch (Exception ex)
+            {
+                // Discard failed changes before the summary notification saves.
+                _unitOfWork.ClearChangeTracker();
+                result.Failed.Add(new BulkDeleteFailure { Id = id, Reason = ex.Message });
+                foreach (var remainingId in distinctIds.Skip(index + 1))
+                {
+                    result.Failed.Add(new BulkDeleteFailure
+                    {
+                        Id = remainingId,
+                        Reason = "Not processed because an earlier error stopped the bulk delete."
+                    });
+                }
+                break;
+            }
+
+            result.Deleted++;
+        }
+
+        if (result.Deleted > 0)
+        {
+            await _notificationService.CreateNotificationInternal(
+                "finance",
+                "Expense Records Deleted",
+                $"{result.Deleted} expense records were deleted.",
+                cancellationToken);
+        }
+
+        return result;
+    }
+
+    private async Task SoftDeleteAsync(ExpenseRecord record, CancellationToken cancellationToken, bool saveBeforeActivity = true)
+    {
         var now = DateTime.UtcNow;
         var userId = _currentUser.GetCurrentUserId();
 
@@ -462,19 +525,17 @@ public class ExpenseRecordService(
         };
         await _unitOfWork.DeletedHistoryRepository.AddAsync(history);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        if (saveBeforeActivity)
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
 
+        // In bulk, creating the activity saves the record, history, and activity together.
         await _activityService.CreateActivity(
             "Delete",
             "ExpenseRecord",
             record.Id,
             record.BuildingId,
-            $"Expense record of {record.Amount:N0} {ApplicationConstants.CurrencyCode} deleted.",
-            cancellationToken);
-
-        await _notificationService.CreateNotificationInternal(
-            "finance",
-            "Expense Record Deleted",
             $"Expense record of {record.Amount:N0} {ApplicationConstants.CurrencyCode} deleted.",
             cancellationToken);
     }

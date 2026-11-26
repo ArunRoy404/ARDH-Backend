@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -7,6 +8,7 @@ using CleanArchitecture.Application.Common.Exceptions;
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Shared.Models;
+using CleanArchitecture.Shared.Models.BulkDelete;
 using CleanArchitecture.Shared.Models.Equipment;
 using CleanArchitecture.Shared.Models.Building;
 
@@ -306,6 +308,64 @@ public class EquipmentService(
         var equipment = await _unitOfWork.EquipmentRepository.FirstOrDefaultAsync(x => x.Id == id)
             ?? throw EquipmentException.NotFoundException($"Equipment with ID '{id}' was not found.");
 
+        await SoftDeleteAsync(equipment, cancellationToken);
+
+        await _notificationService.CreateNotificationInternal("operations", "Equipment Deleted", $"Equipment '{equipment.Name}' was deleted.", cancellationToken);
+    }
+
+    public async Task<BulkDeleteResult> BulkDelete(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        var result = new BulkDeleteResult();
+        var seenIds = new HashSet<Guid>();
+        var distinctIds = ids.Where(seenIds.Add).ToList();
+
+        for (var index = 0; index < distinctIds.Count; index++)
+        {
+            var id = distinctIds[index];
+            var equipment = await _unitOfWork.EquipmentRepository.FirstOrDefaultAsync(x => x.Id == id);
+            if (equipment == null || equipment.IsDeleted)
+            {
+                result.Failed.Add(new BulkDeleteFailure { Id = id, Reason = "Record not found or already deleted." });
+                continue;
+            }
+
+            try
+            {
+                await SoftDeleteAsync(equipment, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                // Discard failed changes before the summary notification saves.
+                _unitOfWork.ClearChangeTracker();
+                result.Failed.Add(new BulkDeleteFailure { Id = id, Reason = ex.Message });
+                foreach (var remainingId in distinctIds.Skip(index + 1))
+                {
+                    result.Failed.Add(new BulkDeleteFailure
+                    {
+                        Id = remainingId,
+                        Reason = "Not processed because an earlier error stopped the bulk delete."
+                    });
+                }
+                break;
+            }
+
+            result.Deleted++;
+        }
+
+        if (result.Deleted > 0)
+        {
+            await _notificationService.CreateNotificationInternal(
+                "operations",
+                "Equipment Deleted",
+                $"{result.Deleted} equipment items were deleted.",
+                cancellationToken);
+        }
+
+        return result;
+    }
+
+    private async Task SoftDeleteAsync(Equipment equipment, CancellationToken cancellationToken)
+    {
         var now = DateTime.UtcNow;
 
         equipment.IsDeleted = true;
@@ -324,7 +384,5 @@ public class EquipmentService(
         await _unitOfWork.DeletedHistoryRepository.AddAsync(history);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        await _notificationService.CreateNotificationInternal("operations", "Equipment Deleted", $"Equipment '{equipment.Name}' was deleted.", cancellationToken);
     }
 }

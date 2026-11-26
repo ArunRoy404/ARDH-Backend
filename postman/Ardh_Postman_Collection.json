@@ -1503,6 +1503,12 @@
                   "description": "Optional building UUID filter. If omitted, reports across all buildings."
                 },
                 {
+                  "key": "apartmentId",
+                  "value": "a1f3b822-29c4-52a8-ad29-c8be5d491f24",
+                  "description": "Optional flat UUID filter. Use a flat in the selected building.",
+                  "disabled": true
+                },
+                {
                   "key": "page",
                   "value": "1",
                   "description": "Page number (defaults to 1)"
@@ -1642,6 +1648,12 @@
                   "key": "buildingId",
                   "value": "b1f7b822-29c4-52a8-ad29-c8be5d491f24",
                   "description": "Optional building UUID filter."
+                },
+                {
+                  "key": "apartmentId",
+                  "value": "a1f3b822-29c4-52a8-ad29-c8be5d491f24",
+                  "description": "Optional flat UUID filter. Use a flat in the selected building.",
+                  "disabled": true
                 }
               ]
             },
@@ -1726,6 +1738,12 @@
                   "key": "buildingId",
                   "value": "b1f7b822-29c4-52a8-ad29-c8be5d491f24",
                   "description": "Optional building UUID filter."
+                },
+                {
+                  "key": "apartmentId",
+                  "value": "a1f3b822-29c4-52a8-ad29-c8be5d491f24",
+                  "description": "Optional flat UUID filter. Use a flat in the selected building.",
+                  "disabled": true
                 }
               ]
             },
@@ -5016,10 +5034,10 @@
                 "settings"
               ]
             },
-            "description": "Updates the application settings. The current admin password must be provided to authorize the change.\nThe admin password is the one configured in Settings (set via the Settings API).\n\n🔒 **Security**: Admin role (`Admin`) required for this endpoint.",
+            "description": "Updates the application settings. The current admin password must be provided to authorize the change.\nThe admin password is the one configured in Settings (set via the Settings API).\n\n🔒 **Security**: Admin role (`Admin`) required for this endpoint.\nThe three bulk ZIP limits are optional. Omit a limit or set it to null to keep its current value.",
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"companyName\": \"Ardh Property Management\", // [REQUIRED] Company / society name\n    \"companyEmail\": \"info@ardh.com\", // [REQUIRED] Valid company email\n    \"phone\": \"+91 1234567890\", // [REQUIRED] Contact phone\n    \"address\": \"123 Main Street, Bangalore, India\", // [REQUIRED] Address\n    \"icon\": \"https://images.unsplash.com/photo-1535713875002-d1d0cf377fde\", // [REQUIRED] Site icon URL\n    \"fav\": \"https://images.unsplash.com/photo-1535713875002-d1d0cf377fde\", // [REQUIRED] Favicon URL\n    \"adminPassword\": \"YOUR_ADMIN_PASSWORD\" // [REQUIRED] Current admin password (set via the Settings API)\n}"
+              "raw": "{\n    \"companyName\": \"Ardh Property Management\",\n    \"companyEmail\": \"info@ardh.com\",\n    \"phone\": \"+91 1234567890\",\n    \"address\": \"123 Main Street, Bangalore, India\",\n    \"icon\": \"https://images.unsplash.com/photo-1535713875002-d1d0cf377fde\",\n    \"fav\": \"https://images.unsplash.com/photo-1535713875002-d1d0cf377fde\",\n    \"adminPassword\": \"YOUR_ADMIN_PASSWORD\",\n    \"bulkZipMaxSizeMb\": 100,\n    \"bulkZipMaxFileSizeMb\": 10,\n    \"bulkZipMaxFiles\": 1000\n}"
             }
           },
           "response": [
@@ -10888,6 +10906,43 @@
           ]
         },
         {
+          "name": "Bulk delete",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"<uuid>\",\n    \"<uuid>\"\n  ],\n  \"password\": \"<admin password>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/equipment/bulk-delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "equipment",
+                "bulk-delete"
+              ]
+            },
+            "description": "Soft-deletes up to 100 distinct record IDs with one admin password in the JSON body. Duplicates are ignored and partial success is reported. HTTP 200 includes data.deleted (count) and data.failed (array of { id, reason })."
+          },
+          "response": []
+        },
+        {
           "name": "E-06. Update Equipment Status",
           "request": {
             "auth": {
@@ -12017,6 +12072,43 @@
               "body": "{\n    \"success\": false,\n    \"message\": \"AMC Contract with ID 'f2a3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\",\n    \"errors\": [\n        {\n            \"code\": \"CleanArchitecture.not_found\",\n            \"message\": \"AMC Contract with ID 'f2a3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\",\n            \"errorMessage\": \"AMC Contract with ID 'f2a3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\"\n        }\n    ]\n}"
             }
           ]
+        },
+        {
+          "name": "Bulk delete",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"<uuid>\",\n    \"<uuid>\"\n  ],\n  \"password\": \"<admin password>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/amc-contracts/bulk-delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "amc-contracts",
+                "bulk-delete"
+              ]
+            },
+            "description": "Soft-deletes up to 100 distinct record IDs with one admin password in the JSON body. Duplicates are ignored and partial success is reported. HTTP 200 includes data.deleted (count) and data.failed (array of { id, reason })."
+          },
+          "response": []
         }
       ]
     },
@@ -12940,6 +13032,43 @@
               "body": "{\n    \"success\": false,\n    \"message\": \"Maintenance request with ID 'c1f3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\",\n    \"errors\": [\n        {\n            \"code\": \"CleanArchitecture.not_found\",\n            \"message\": \"Maintenance request with ID 'c1f3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\",\n            \"errorMessage\": \"Maintenance request with ID 'c1f3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\"\n        }\n    ]\n}"
             }
           ]
+        },
+        {
+          "name": "Bulk delete",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"<uuid>\",\n    \"<uuid>\"\n  ],\n  \"password\": \"<admin password>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/maintenance/bulk-delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "maintenance",
+                "bulk-delete"
+              ]
+            },
+            "description": "Soft-deletes up to 100 distinct record IDs with one admin password in the JSON body. Duplicates are ignored and partial success is reported. HTTP 200 includes data.deleted (count) and data.failed (array of { id, reason })."
+          },
+          "response": []
         },
         {
           "name": "M-06. Update Maintenance Status",
@@ -14351,6 +14480,43 @@
               "body": "{\n    \"success\": false,\n    \"message\": \"Income record with ID 'f4b3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\",\n    \"errors\": [\n        {\n            \"code\": \"CleanArchitecture.not_found\",\n            \"message\": \"Income record with ID 'f4b3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\",\n            \"errorMessage\": \"Income record with ID 'f4b3b822-29c4-52a8-ad29-c8be5d491f24' was not found.\"\n        }\n    ]\n}"
             }
           ]
+        },
+        {
+          "name": "Bulk delete",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"<uuid>\",\n    \"<uuid>\"\n  ],\n  \"password\": \"<admin password>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/income/bulk-delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "income",
+                "bulk-delete"
+              ]
+            },
+            "description": "Soft-deletes up to 100 distinct record IDs with one admin password in the JSON body. Duplicates are ignored and partial success is reported. HTTP 200 includes data.deleted (count) and data.failed (array of { id, reason })."
+          },
+          "response": []
         },
         {
           "name": "I-06. Update Income Status",
@@ -15824,6 +15990,43 @@
           ]
         },
         {
+          "name": "Bulk delete",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\n    \"<uuid>\",\n    \"<uuid>\"\n  ],\n  \"password\": \"<admin password>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/expenses/bulk-delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "expenses",
+                "bulk-delete"
+              ]
+            },
+            "description": "Soft-deletes up to 100 distinct record IDs with one admin password in the JSON body. Duplicates are ignored and partial success is reported. HTTP 200 includes data.deleted (count) and data.failed (array of { id, reason })."
+          },
+          "response": []
+        },
+        {
           "name": "EX-06. Update Expense Status",
           "request": {
             "auth": {
@@ -16859,6 +17062,64 @@
           ]
         },
         {
+          "name": "BU-00A. Upload Attachments ZIP",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/upload/attachments-zip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "upload",
+                "attachments-zip"
+              ]
+            },
+            "description": "Uploads an optional attachments ZIP for tenants, income, expenses, maintenance, or equipment. Copy the returned url into attachmentsZipUrl on the start request for your module. The response also includes fileCount, excluding folders and system junk.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "Select the ZIP containing this sheet's attachments"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "BU-00B. Get Attachments ZIP Limits",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/upload/attachments-zip/limits",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "upload",
+                "attachments-zip",
+                "limits"
+              ]
+            },
+            "description": "Returns maxZipSizeMb, maxFileSizeMb, maxFiles, and allowedExtensions for users with upload access."
+          },
+          "response": []
+        },
+        {
           "name": "Apartments Management",
           "item": [
             {
@@ -17310,10 +17571,10 @@
                   ],
                   "query": []
                 },
-                "description": "Starts a background bulk upload for 'tenants'. First upload the XLSX via POST /api/upload/xlsx, then pass the returned URL.\nProcessing runs in the background; poll BU-tenants-02/03 for the result.\nRequired columns are validated before any row is inserted; per-row results are written to a processed XLSX (original columns + 'status' + 'error').\nRequires 'tenants' permission.",
+                "description": "Starts a background bulk upload for 'tenants'. First upload the XLSX via POST /api/upload/xlsx, then pass the returned URL.\nProcessing runs in the background; poll BU-tenants-02/03 for the result.\nRequired columns are validated before any row is inserted; per-row results are written to a processed XLSX (original columns + 'status' + 'error').\nRequires 'tenants' permission.\nOptional attachmentsZipUrl is the URL from BU-00A. Leave it null or omit it for an Excel-only job.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n    \"module\": \"Tenants\", // [REQUIRED] Exact values: Apartments | Tenants | Owners | Income | Expenses | Maintenance | Equipment\n    \"fileUrl\": \"http://localhost:5240/image/<paste-file-id-from-BU-00>.xlsx\" // [REQUIRED] URL returned by POST /api/upload/xlsx (BU-00). Upload the XLSX first, then paste the returned URL here.\n}",
+                  "raw": "{\n    \"module\": \"Tenants\",\n    \"fileUrl\": \"http://localhost:5240/image/<paste-file-id-from-BU-00>.xlsx\",\n    \"attachmentsZipUrl\": null\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -18160,10 +18421,10 @@
                   ],
                   "query": []
                 },
-                "description": "Starts a background bulk upload for 'income'. First upload the XLSX via POST /api/upload/xlsx, then pass the returned URL.\nProcessing runs in the background; poll BU-income-02/03 for the result.\nRequired columns are validated before any row is inserted; per-row results are written to a processed XLSX (original columns + 'status' + 'error').\nRequires 'income' permission.",
+                "description": "Starts a background bulk upload for 'income'. First upload the XLSX via POST /api/upload/xlsx, then pass the returned URL.\nProcessing runs in the background; poll BU-income-02/03 for the result.\nRequired columns are validated before any row is inserted; per-row results are written to a processed XLSX (original columns + 'status' + 'error').\nRequires 'income' permission.\nOptional attachmentsZipUrl is the URL from BU-00A. Leave it null or omit it for an Excel-only job.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n    \"module\": \"Income\", // [REQUIRED] Exact values: Apartments | Tenants | Owners | Income | Expenses | Maintenance | Equipment\n    \"fileUrl\": \"http://localhost:5240/image/<paste-file-id-from-BU-00>.xlsx\" // [REQUIRED] URL returned by POST /api/upload/xlsx (BU-00). Upload the XLSX first, then paste the returned URL here.\n}",
+                  "raw": "{\n    \"module\": \"Income\",\n    \"fileUrl\": \"http://localhost:5240/image/<paste-file-id-from-BU-00>.xlsx\",\n    \"attachmentsZipUrl\": null\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -18585,10 +18846,10 @@
                   ],
                   "query": []
                 },
-                "description": "Starts a background bulk upload for 'expenses'. First upload the XLSX via POST /api/upload/xlsx, then pass the returned URL.\nProcessing runs in the background; poll BU-expenses-02/03 for the result.\nRequired columns are validated before any row is inserted; per-row results are written to a processed XLSX (original columns + 'status' + 'error').\nRequires 'expenses' permission.",
+                "description": "Starts a background bulk upload for 'expenses'. First upload the XLSX via POST /api/upload/xlsx, then pass the returned URL.\nProcessing runs in the background; poll BU-expenses-02/03 for the result.\nRequired columns are validated before any row is inserted; per-row results are written to a processed XLSX (original columns + 'status' + 'error').\nRequires 'expenses' permission.\nOptional attachmentsZipUrl is the URL from BU-00A. Leave it null or omit it for an Excel-only job.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n    \"module\": \"Expenses\", // [REQUIRED] Exact values: Apartments | Tenants | Owners | Income | Expenses | Maintenance | Equipment\n    \"fileUrl\": \"http://localhost:5240/image/<paste-file-id-from-BU-00>.xlsx\" // [REQUIRED] URL returned by POST /api/upload/xlsx (BU-00). Upload the XLSX first, then paste the returned URL here.\n}",
+                  "raw": "{\n    \"module\": \"Expenses\",\n    \"fileUrl\": \"http://localhost:5240/image/<paste-file-id-from-BU-00>.xlsx\",\n    \"attachmentsZipUrl\": null\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -19010,10 +19271,10 @@
                   ],
                   "query": []
                 },
-                "description": "Starts a background bulk upload for 'maintenance'. First upload the XLSX via POST /api/upload/xlsx, then pass the returned URL.\nProcessing runs in the background; poll BU-maintenance-02/03 for the result.\nRequired columns are validated before any row is inserted; per-row results are written to a processed XLSX (original columns + 'status' + 'error').\nRequires 'maintenance' permission.",
+                "description": "Starts a background bulk upload for 'maintenance'. First upload the XLSX via POST /api/upload/xlsx, then pass the returned URL.\nProcessing runs in the background; poll BU-maintenance-02/03 for the result.\nRequired columns are validated before any row is inserted; per-row results are written to a processed XLSX (original columns + 'status' + 'error').\nRequires 'maintenance' permission.\nOptional attachmentsZipUrl is the URL from BU-00A. Leave it null or omit it for an Excel-only job.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n    \"module\": \"Maintenance\", // [REQUIRED] Exact values: Apartments | Tenants | Owners | Income | Expenses | Maintenance | Equipment\n    \"fileUrl\": \"http://localhost:5240/image/<paste-file-id-from-BU-00>.xlsx\" // [REQUIRED] URL returned by POST /api/upload/xlsx (BU-00). Upload the XLSX first, then paste the returned URL here.\n}",
+                  "raw": "{\n    \"module\": \"Maintenance\",\n    \"fileUrl\": \"http://localhost:5240/image/<paste-file-id-from-BU-00>.xlsx\",\n    \"attachmentsZipUrl\": null\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -19435,10 +19696,10 @@
                   ],
                   "query": []
                 },
-                "description": "Starts a background bulk upload for 'equipment'. First upload the XLSX via POST /api/upload/xlsx, then pass the returned URL.\nProcessing runs in the background; poll BU-equipment-02/03 for the result.\nRequired columns are validated before any row is inserted; per-row results are written to a processed XLSX (original columns + 'status' + 'error').\nRequires 'equipment' permission.",
+                "description": "Starts a background bulk upload for 'equipment'. First upload the XLSX via POST /api/upload/xlsx, then pass the returned URL.\nProcessing runs in the background; poll BU-equipment-02/03 for the result.\nRequired columns are validated before any row is inserted; per-row results are written to a processed XLSX (original columns + 'status' + 'error').\nRequires 'equipment' permission.\nOptional attachmentsZipUrl is the URL from BU-00A. Leave it null or omit it for an Excel-only job.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n    \"module\": \"Equipment\", // [REQUIRED] Exact values: Apartments | Tenants | Owners | Income | Expenses | Maintenance | Equipment\n    \"fileUrl\": \"http://localhost:5240/image/<paste-file-id-from-BU-00>.xlsx\" // [REQUIRED] URL returned by POST /api/upload/xlsx (BU-00). Upload the XLSX first, then paste the returned URL here.\n}",
+                  "raw": "{\n    \"module\": \"Equipment\",\n    \"fileUrl\": \"http://localhost:5240/image/<paste-file-id-from-BU-00>.xlsx\",\n    \"attachmentsZipUrl\": null\n}",
                   "options": {
                     "raw": {
                       "language": "json"
