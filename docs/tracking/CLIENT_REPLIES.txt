@@ -14,6 +14,8 @@ Rules:
     logins belong to the client).
   - Never name accounts, emails or admin details in a reply (decided
     2026-11-27) - describe what happened, not who did it.
+  - Never describe anything as our/the system's fault (decided 2026-11-27) -
+    explain neutrally what was happening and what we improved.
   - Write the final version only after the fix is DEPLOYED and verified on
     the live site. (An investigation result with no deployment, like P-05,
     can be sent once confirmed.)
@@ -34,8 +36,7 @@ REASON
 When you opened "View Details" on an entry from a later page and came
 back, the list was reloading its search box as if it were a new search.
 The system treats a new search as a reason to start again from page 1,
-so you were always sent back to the first page. This was a fault in the
-system - nothing on your side caused it.
+so you were sent back to the first page.
 
 SOLUTION
 We have fixed it. The list now remembers the page you were on. After
