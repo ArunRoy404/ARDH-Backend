@@ -80,7 +80,8 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [x] Batch 4 backend: Codex → review → fix-ups 1 (limits endpoint `e399c28`) and 2 (no reflection `bbdd0be`) → PASSED.
 - [x] Batch 4 frontend: Codex (`e615e36`, `cc46078`) → review PASSED (38/38 browser + 6/6 DB) — [reports/BATCH-4-frontend-review.md](reports/BATCH-4-frontend-review.md).
 - [x] Full local regression of all batches — PASSED ([reports/REGRESSION-pre-release.md](reports/REGRESSION-pre-release.md)).
-- [ ] Local Docker dress rehearsal (R-01 volumes + file copy-in).
+- [x] Local Docker dress rehearsal — PASSED ([reports/REHEARSAL-docker.md](reports/REHEARSAL-docker.md)).
+- [ ] Merge `roy` → `main` (backend, then frontend).
 - [ ] **Combined release after Batch 4** (decided 2026-11-27): full local regression → push `roy` → `main` → prod DB backup → backend deploy → frontend deploy → verify → log → client replies.
 - [ ] Specs for Batches 2–4 (written one batch at a time, after the previous ships).
 - [ ] Take a prod DB backup before any deployment (see deployment log process).
@@ -120,6 +121,7 @@ To be reviewed at the end of the round:
 |---|---|
 | 2026-11-26 | Tracker created. Local env set up. P-01 … P-05 analyzed against the code; decisions for P-02/P-03/P-04 agreed. |
 | 2026-11-26 | Work order agreed (easiest first, 4 batches). Client-reply file added. Prod diagnostic script added (`sql/prod-diagnostics.sql`). |
+| 2026-11-27 | Docker dress rehearsal passed: backup/verify, file copy-out, deploy (documents empty until copy-in — R-01 confirmed), copy-in with identical checksums, files survive a further rebuild. |
 | 2026-11-27 | Full pre-release regression passed (all 8 suites; only the known `Logout.jsx` warning); local DB back to its starting state. |
 | 2026-11-27 | Batch 4 frontend built by Codex (`e615e36` Settings limits + info hints, `cc46078` optional zip in bulk upload); review passed, no fix-up. **All 4 batches done.** Cosmetic: dark-mode "Choose zip" outline, "1 files" wording. |
 | 2026-11-27 | Batch 4 backend fix-ups: `e399c28` limits endpoint (verified live), `bbdd0be` reflection replaced with `BulkAttachmentLimits.AllowedExtensions` (response identical). Batch 4 backend complete; frontend prompt written. |

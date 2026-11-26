@@ -80,7 +80,9 @@ Keep it until the release has been verified and the client has confirmed things 
 cd /root/ARDH-Backend && git pull            # must say Fast-forward
 docker compose build api && docker compose up -d api
 ```
-If the release adds new volumes for files (R-01), copy the files into them right away:
+If `build` fails (e.g. a temporary NuGet network error), the live container is still running — just re-run the build. Never run `up -d` after a failed build.
+
+If the release adds new volumes for files (R-01), copy the files into them right away (until then existing document links return 404 — have the command ready):
 ```bash
 for d in document bulk-upload; do docker cp /root/backups/$STAMP/files-$d/. ardh-api:/app/$d/; done
 docker exec ardh-api sh -c 'for d in image document bulk-upload; do printf "%s: " $d; ls /app/$d | wc -l; done'   # must equal §3.3
