@@ -10,6 +10,7 @@ public interface IOccupancyReportService
 {
     Task<PaginatedList<OccupancyReportItemViewModel>> GetOccupancyReport(
         Guid? buildingId,
+        Guid? apartmentId,
         DateTime fromDate,
         DateTime toDate,
         int page,
@@ -18,12 +19,14 @@ public interface IOccupancyReportService
 
     Task<OccupancyReportSummaryViewModel> GetOccupancyReportSummary(
         Guid? buildingId,
+        Guid? apartmentId,
         DateTime fromDate,
         DateTime toDate,
         CancellationToken cancellationToken);
 
     Task<byte[]> ExportOccupancyReportToXlsx(
         Guid? buildingId,
+        Guid? apartmentId,
         DateTime fromDate,
         DateTime toDate,
         CancellationToken cancellationToken);
