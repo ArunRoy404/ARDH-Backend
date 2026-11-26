@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using CleanArchitecture.Shared.Models;
+using CleanArchitecture.Shared.Models.BulkDelete;
 using CleanArchitecture.Shared.Models.Equipment;
 
 namespace CleanArchitecture.Application.Common.Interfaces;
@@ -33,4 +35,5 @@ public interface IEquipmentService
     Task UpdateStatus(Guid id, EquipmentStatusUpdateRequest request, CancellationToken cancellationToken);
 
     Task Delete(Guid id, CancellationToken cancellationToken);
+    Task<BulkDeleteResult> BulkDelete(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 }

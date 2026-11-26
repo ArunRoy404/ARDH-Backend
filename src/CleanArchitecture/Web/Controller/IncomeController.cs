@@ -1,10 +1,13 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CleanArchitecture.Application;
 using CleanArchitecture.Application.Common.Interfaces;
+using CleanArchitecture.Application.Common.Utilities;
 using CleanArchitecture.Shared.Domain.Enums;
 using CleanArchitecture.Shared.Models;
+using CleanArchitecture.Shared.Models.BulkDelete;
 using CleanArchitecture.Shared.Models.Income;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -134,6 +137,39 @@ public class IncomeController(IIncomeRecordService incomeRecordService, IUnitOfW
 
         await _incomeRecordService.Delete(id, cancellationToken);
         return Ok(new { message = "Income record deleted successfully." });
+    }
+
+    /// <summary>
+    /// Soft-deletes selected income records with one admin password check.
+    /// </summary>
+    [HttpPost("bulk-delete")]
+    [SwaggerResponse(200, "Bulk delete completed.", typeof(BulkDeleteResult))]
+    [SwaggerResponse(400, "Invalid record selection or admin password.")]
+    [SwaggerResponse(401, "Unauthorized access.")]
+    public async Task<IActionResult> BulkDelete([FromBody] BulkDeleteRequest request, CancellationToken cancellationToken)
+    {
+        if (request.Ids.Count == 0)
+        {
+            return BadRequest(new { message = "Select at least one record." });
+        }
+
+        if (request.Ids.Contains(Guid.Empty))
+        {
+            return BadRequest(new { message = "Invalid record id." });
+        }
+
+        if (request.Ids.Distinct().Count() > 100)
+        {
+            return BadRequest(new { message = "You can delete at most 100 records at a time." });
+        }
+
+        if (!await AdminPasswordHelper.IsValidAsync(_unitOfWork, request.Password))
+        {
+            return BadRequest(new { message = "Invalid Admin password." });
+        }
+
+        var result = await _incomeRecordService.BulkDelete(request.Ids, cancellationToken);
+        return Ok(result);
     }
 
     /// <summary>
