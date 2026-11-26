@@ -45,7 +45,11 @@ services:
       - "${API_HOST_PORT:-127.0.0.1:8080}:8080"
     volumes:
       - api-uploads:/app/image
+      - api-documents:/app/document
+      - api-bulk-uploads:/app/bulk-upload
 
 volumes:
   mssql-data:
   api-uploads:
+  api-documents:
+  api-bulk-uploads:
