@@ -70,18 +70,33 @@ Before the release: run a full regression pass on the local app covering all 4 b
 2. **Prod DB backup** (on the VPS, per [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)) — record the file name in the log **before** deploying.
 
 ### Backend deploy (if the batch has backend changes)
-3. On the VPS: `cd /root/ARDH-Backend && git pull` — must show **Fast-forward**, not an error.
-4. `docker compose build api && docker compose up -d api`
-5. `docker logs ardh-api` — clean startup; "No migrations were applied" expected (no migrations planned).
-6. `curl https://api.ardh.co.in/healthz` → Healthy; smoke-test a changed route.
+3. **Copy uploaded files out of the running container (R-01 — do NOT skip):**
+   ```bash
+   STAMP=$(date +%Y-%m-%d-%H%M); mkdir -p /root/backups/files-$STAMP
+   for d in image document bulk-upload; do docker cp ardh-api:/app/$d /root/backups/files-$STAMP/$d; done
+   for d in image document bulk-upload; do printf "%s: " $d; ls /root/backups/files-$STAMP/$d | wc -l; done   # must match the container counts
+   ```
+4. On the VPS: `cd /root/ARDH-Backend && git pull` — must show **Fast-forward**, not an error.
+5. `docker compose build api && docker compose up -d api` (the new compose file adds volumes for `document` and `bulk-upload`; they start empty).
+6. **Copy the files into the new volumes and verify:**
+   ```bash
+   for d in document bulk-upload; do docker cp /root/backups/files-$STAMP/$d/. ardh-api:/app/$d/; done
+   docker exec ardh-api sh -c 'for d in image document bulk-upload; do printf "%s: " $d; ls /app/$d | wc -l; done'
+   docker inspect ardh-api --format '{{range .Mounts}}{{.Destination}} <- {{.Name}}{{"
+"}}{{end}}'   # expect 3 mounts
+   curl -s -o /dev/null -w "%{http_code}
+" <one existing https://api.ardh.co.in/document/... URL>          # expect 200
+   ```
+7. `docker logs ardh-api` — clean startup; expect the Batch 4 **schema-only** migration (settings + bulk_uploads columns) to apply once.
+8. `curl https://api.ardh.co.in/healthz` → Healthy; smoke-test a changed route.
 
 ### Frontend deploy (if the batch has frontend changes)
-7. From the dev machine, on the reviewed commit: `npm run deploy` (Windows) / `npm run deploy:mac` — builds, uploads, extracts into `/var/www/ardh-frontend`.
-8. Hard-refresh ardh.co.in and verify the changed screens.
+9. From the dev machine, on the reviewed commit: `npm run deploy` (Windows) / `npm run deploy:mac` — builds, uploads, extracts into `/var/www/ardh-frontend`.
+10. Hard-refresh ardh.co.in and verify the changed screens.
 
 ### After deploying
-9. Fill in the deployment-log entry (backup file, commits, verification, issues).
-10. Update STATUS.md, then write the client reply (REASON + SOLUTION) in CLIENT_REPLIES.txt.
+11. Fill in the deployment-log entry (backup file, commits, verification, issues).
+12. Update STATUS.md, then write the client reply (REASON + SOLUTION) in CLIENT_REPLIES.txt.
 
 ### Rollback
 - Backend: `git checkout <previous sha>` on the VPS → rebuild → up. DB restore from the pre-deploy backup **only** if the deploy damaged the database (not expected — no migrations).

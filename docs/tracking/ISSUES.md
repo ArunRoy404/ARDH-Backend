@@ -66,7 +66,13 @@ Companion to [STATUS.md](STATUS.md). Each issue was verified against the actual 
 - Server extracts the zip, matches each attachment cell to a file **by file name only** (case-insensitive, ignoring folders inside the zip), stores it via the existing file storage, and saves the real URL.
 - A cell that is a local path (`C:\…`, `file://…`) or names a file not in the zip → **row error** with a clear message (no more silently broken links).
 - Duplicate file names inside one zip → upload rejected with a clear error.
-- **Limits:** zip ≤ **100 MB**, each file ≤ **10 MB**, ≤ **1,000** files.
+- **Limits:** zip ≤ **100 MB**, each file ≤ **10 MB**, ≤ **1,000** files — these are now the **defaults**; see "Configurable limits" below.
+- **Configurable limits (decided 2026-11-27):** an `admin` (the app's highest role — there is no separate "super admin"; Settings are already admin-only) can change **all three** limits in **Settings**:
+  - Max zip size: **10–500 MB**, default **100 MB** (500 MB = fixed server ceiling set in Nginx/Kestrel config; Settings can only choose within it).
+  - Max size per file inside the zip: **1–100 MB**, default **10 MB**, never more than the zip limit.
+  - Max number of files in the zip: **1–5,000**, default **1,000**.
+  - Each field has an **info icon** showing a recommendation — on **hover** on desktop, on **tap** on mobile.
+  - Stored in the `settings` table → needs a **schema-only EF migration** (3 new columns with defaults; no existing data changed) — **approved 2026-11-27**.
 - **Allowed types:** PDF, JPG/JPEG, PNG, WEBP (+ DOC/DOCX, XLS/XLSX if the client uses them).
 - Security: guard against path traversal ("zip slip"), enforce size limits while extracting.
 - Infra: raise Nginx `client_max_body_size` to ~110 MB **for the bulk-upload route only**, and the Kestrel request limit for that endpoint only.
@@ -189,3 +195,20 @@ Current state contradicts that history:
 - Preventive code fix (still worth doing, small): current-tenant slot only for leases covering today + recalculate on move-out/status change/delete/apartment change.
 - ~~One-time prod data repair~~ — **not needed** (0 stuck flats in prod).
 - Optional improvement: log an activity on permanent delete (who / what / when) so such changes are traceable.
+
+---
+
+## R-01 — Uploaded documents are not on persistent storage (RELEASE BLOCKER)
+
+**Found:** 2026-11-27 while designing Batch 4. **Verified on prod** (read-only checks).
+
+**Findings**
+- The API saves uploads under the container's content root: `/app/image`, `/app/document`, `/app/bulk-upload` (`FileStorageSettings` + `HostingExtensions` static-file setup).
+- `docker-compose.yml` mounts a volume **only** for `/app/image` (`api-uploads`). `/app/document` and `/app/bulk-upload` live in the container's writable layer.
+- Every backend deploy runs `docker compose build api && docker compose up -d api`, which **recreates the container and deletes everything not on a volume**.
+- Prod (2026-11-27): only mount is `/app/image <- ardh-backend_api-uploads`; container created **2026-10-02 10:09 UTC**; files: `image` 49 (4.3 MB, safe), **`document` 74 (596 KB)**, **`bulk-upload` 52 (1.1 MB)** — at risk.
+- All 70 document attachments in the DB date from 2026-11-23/24 (after the last container recreate) → **nothing lost so far**. The planned release would have deleted all 74 documents.
+
+**Fix (agreed direction)**
+1. **Code:** add named volumes for `/app/document` and `/app/bulk-upload` in `docker-compose.yml` (in the Batch 4 backend spec).
+2. **Release procedure:** copy `/app/document`, `/app/bulk-upload` (and `/app/image` as a safety copy) **out of the old container before** recreating it, then **copy them into the new volumes after**, and verify file counts + a sample attachment URL. This is a file backup/restore — no database data is touched. (Steps in PLAN.md → Release procedure.)
