@@ -33,8 +33,10 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 - **Files backed up:** `/root/backups/<STAMP>/files-*` — counts image <n> / document <n> / bulk-upload <n> (before = after: <yes/no>)
 - **Frontend site backup:** `/root/backups/<STAMP>/frontend-site.tar.gz`
 - **Off-server copy:** <where on the developer's machine>
+- **Nginx change:** added `location /api/upload/attachments-zip` (client_max_body_size 520m; client_body/proxy_read/proxy_send timeouts 300s; same proxy headers) to **both** `/etc/nginx/sites-available/ardh-frontend` (above `location /api/`) and `ardh-api` (above `location /`). Inserted by a guarded python3 script; `diff` vs backup = only the 15 added lines in each; `nginx -t` OK. Rest of both configs (25m limit elsewhere, Certbot SSL blocks) unchanged. Reloaded (`systemctl reload nginx`, no downtime) → `active`; `https://ardh.co.in/` 200, `/api/dashboard/stats` 401 (API reachable, auth-gated), `api.ardh.co.in/healthz` Healthy.
 - **Commits deployed:** `<short-sha>..<short-sha>` on `main`
 - **Migrations applied:** <list, or "none pending">
+- **Backend checks:** `api.ardh.co.in/healthz` Healthy; an existing `/document/...` and `/image/...` file → 200 from the live address; new `GET /api/upload/attachments-zip/limits` via ardh.co.in → 401 without login (route live, auth-gated).
 - **Manual DB changes (outside of code/migrations):** <describe with row counts, or "none">
 - **Verification:** <what was actually checked>
 - **Issues encountered:** <none, or describe + how it was resolved>
@@ -43,6 +45,30 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 ---
 
 ## Entries (newest first)
+
+### 2026-11-26 (UTC) — Release: Batches 1–4 (P-01…P-05, R-01) — **DONE**
+_Run step by step by the developer on the VPS, guided and checked by Claude. Times are server time (UTC)._
+- **Backup folder:** `/root/backups/2026-11-26-2134/` (STAMP = `2026-11-26-2134`)
+- **Pre-checks (21:34):** `ardh-api` up 5 weeks, `ardh-db` up 5 weeks (healthy); Coolify containers also running (separate stack — not touched). Disk `/` 96 G, 89 G free. Server repo `/root/ARDH-Backend` on `main` @ `e7c1fc7`. **Uncommitted local edits on the server:** `deploy/backup-db.sh`, `deploy/restore-db.sh` — not changed by this release, so `git pull` will not conflict; left exactly as they are.
+- **Backup taken:** `ArdhDb-2026-11-26-2134.bak` (14 MB, 1658 pages, `WITH CHECKSUM`) — VERIFYONLY: **"The backup set on file 1 is valid."** Copies: inside `ardh-db` at `/var/opt/mssql/backup/` and on the host at `/root/backups/2026-11-26-2134/`.
+- **Files backed up:** `/root/backups/2026-11-26-2134/files-image` (4.39 MB), `files-document` (532 kB), `files-bulk-upload` (1.08 MB) — counts container = backup: image **49**, document **74**, bulk-upload **52** (same as the 2026-11-27 R-01 check; nothing uploaded since).
+- **Frontend site backup:** `/root/backups/2026-11-26-2134/frontend-site.tar.gz` (6.3 MB, contents of `/var/www/ardh-frontend`)
+- **Nginx configs backup:** `nginx-ardh-api.conf` (1.5 K), `nginx-ardh-frontend.conf` (1.3 K) in the backup folder. `sites-enabled` = symlinks to `/etc/nginx/sites-available/`: `ardh-api`, `ardh-frontend`, `default`, `dev-api`, `dev-frontend` (the two `dev-*` sites are the Coolify test stack — not touched).
+- **Off-server copy:** developer PC `C:\Users\ROY\Desktop\works\ardh-prod-backups\2026-11-26-2134\` (outside both git repos) via `scp -r` from Command Prompt — counts 49 / 74 / 52, `.bak` 13,692,928 bytes (sha256 `8f5eff9e…2a8e3d`), `frontend-site.tar.gz` sha256 `fea4c88a…1b67c0`.
+- **Code pulled:** `git pull` on the VPS → **Fast-forward** `e7c1fc7..b04c2fd` (97 files); server's local edits to `deploy/backup-db.sh` / `deploy/restore-db.sh` kept. Repo is private, so the pull needed GitHub access: the repo was made public for the pull and set back to private right after (no secrets in the repo; it does contain client/server details — set up a read-only deploy key before the next release).
+- **Image built:** `docker compose build api` → `ardh-backend-api:latest` built OK (old container kept running during the build).
+- **Backend switched + R-01 file copy-in:** `docker compose up -d api` (ardh-db not recreated, stayed Healthy; new volumes `ardh-backend_api-documents` and `ardh-backend_api-bulk-uploads` created), then immediately `docker cp` of `files-document` (532 kB) and `files-bulk-upload` (1.08 MB) from the backup into the new volumes. Counts after: image **49**, document **74**, bulk-upload **52** (= before). Mounts: `/app/image <- ardh-backend_api-uploads`, `/app/document <- ardh-backend_api-documents`, `/app/bulk-upload <- ardh-backend_api-bulk-uploads`.
+- **Commits deployed:** backend `e7c1fc7..b04c2fd` on `main` (= `roy` @ `19dcb66`); frontend `cc46078` (= `main`) deployed with `npm run deploy` (deploy.bat: build → scp → wipe `/var/www/ardh-frontend` → extract → chown) — "Deployment Complete"; live `index.html` now loads `assets/index-uu5HvlHy.js` (200), the new bulk-upload chunk contains the zip picker, SPA routes return 200.
+- **Migrations applied:** exactly one — `20261126200820_AddBulkAttachmentLimits` (log: `Applying migration ...` once; `__EFMigrationsHistory` count 33, latest = that migration). No errors in the startup log (only the usual "Failed to determine the https port" notice).
+- **Manual DB changes (outside of code/migrations):** none (hard rule — see `DEPLOYMENT_SAFETY.md`)
+- **Verification:** infra/API level on prod (above): health, migration, mounts + counts, existing document/image links 200, new routes live, new frontend bundle served. **Live click-through on ardh.co.in was not done by the developer** (no production login — all prod accounts belong to the client); the UI was verified locally on the same commits (regression 8/8 suites, see `docs/tracking/reports/REGRESSION-pre-release.md`). Client staff to confirm on the live site.
+- **Issues encountered (all resolved, no impact on the live site):**
+  1. `scp` command first run in Windows Command Prompt with Git Bash paths (`/c/...`) → "No such file or directory"; re-run with `C:/...` paths. §3.5 now uses one archive + checksum.
+  2. `git pull` asked for GitHub credentials (repo is private). Repo was made public for the pull, then private again. **Before the next release, add a read-only deploy key on the VPS** so the repo never needs to be public.
+  3. `docker compose build api 2>&1 | tail -15` showed no output for a few minutes (tail waits for the end) — it was building normally.
+- **Rollback reference (if ever needed):** backend `git checkout e7c1fc7 && docker compose build api && docker compose up -d api` (the DB migration only added columns, safe to leave), DB `ArdhDb-2026-11-26-2134.bak`, frontend `frontend-site.tar.gz`, Nginx `nginx-ardh-*.conf` — all in `/root/backups/2026-11-26-2134/` and on the developer PC. See `DEPLOYMENT_SAFETY.md` §4.
+- **Backups to keep** until the client confirms everything works: `/root/backups/2026-11-26-2134/` (VPS) and `C:\Users\ROY\Desktop\works\ardh-prod-backups\2026-11-26-2134\` (PC). The old `ardh-api` container's files were not lost — they were copied into the new volumes.
+
 
 ### 2026-10-02 — Dashboard range-filter endpoints
 - **Backup taken:** `ArdhDb-2026-10-02-1.bak`

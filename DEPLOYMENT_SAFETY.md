@@ -25,12 +25,16 @@ The production database and uploaded files belong to the client. They are irrepl
 | Thing | Where | Persistent? |
 |---|---|---|
 | Database `ArdhDb` | `ardh-db` container, volume `mssql-data` → `/var/opt/mssql` | ✅ volume |
-| Uploaded images | `ardh-api:/app/image`, volume `api-uploads` | ✅ volume |
-| Uploaded documents (attachments) | `ardh-api:/app/document` | ⚠️ **container layer until the `api-documents` volume ships (Batch 4 / R-01)** |
-| Bulk-upload Excel files | `ardh-api:/app/bulk-upload` | ⚠️ **container layer until the `api-bulk-uploads` volume ships (Batch 4 / R-01)** |
+| Uploaded images | `ardh-api:/app/image`, volume `ardh-backend_api-uploads` | ✅ volume |
+| Uploaded documents (attachments) | `ardh-api:/app/document`, volume `ardh-backend_api-documents` | ✅ volume (since the 2026-11-26 release; R-01) |
+| Bulk-upload Excel files (+ attachment zips) | `ardh-api:/app/bulk-upload`, volume `ardh-backend_api-bulk-uploads` | ✅ volume (since the 2026-11-26 release; R-01) |
 | Frontend static site | `/var/www/ardh-frontend` (served by host Nginx) | host folder — the deploy script **replaces it entirely** |
 | Backend code + compose | `/root/ARDH-Backend` | git working tree |
 | Secrets | `/root/ARDH-Backend/.env` (server only, never committed) | host file |
+| Nginx sites | `/etc/nginx/sites-available/{ardh-frontend,ardh-api}` (symlinked in `sites-enabled`; `dev-*` = Coolify test stack, don't touch). Both have the `location /api/upload/attachments-zip` block (520m, 300 s) above the general proxy block; everything else 25m | host files |
+| Backups | `/root/backups/<STAMP>/` on the VPS + a copy on the developer PC in `C:\Users\ROY\Desktop\works\ardh-prod-backups\` | host folders |
+| Server-side local edits | `deploy/backup-db.sh`, `deploy/restore-db.sh` are modified on the VPS (uncommitted) — keep them; `git pull` works as long as a release doesn't change those files | git working tree |
+| Other containers on the VPS | `coolify*` and the Coolify test app containers — separate stack, never touch | — |
 
 Anything inside a container that is **not** on a volume is deleted whenever the container is recreated (`docker compose up -d` after a build).
 
@@ -69,13 +73,21 @@ The two sets of counts must match. Write them in the deployment log.
 tar -czf /root/backups/$STAMP/frontend-site.tar.gz -C /var/www/ardh-frontend .
 ```
 
-### 3.5 Off-server copy (from the developer's machine, Git Bash)
+### 3.5 Off-server copy (one archive, checked by checksum)
+On the VPS — pack the whole backup folder into one file and print its checksum:
 ```bash
-scp -r root@200.234.37.191:/root/backups/<STAMP> <local folder OUTSIDE the git repos>/
+tar -czf /root/backups/$STAMP.tar.gz -C /root/backups $STAMP && sha256sum /root/backups/$STAMP.tar.gz
+```
+On the developer's machine (Git Bash; in Windows Command Prompt use `C:/...` paths instead of `/c/...`), into a folder **outside the git repos** (we use `C:\Users\ROY\Desktop\works\ardh-prod-backups\`):
+```bash
+scp root@200.234.37.191:/root/backups/<STAMP>.tar.gz /c/Users/ROY/Desktop/works/ardh-prod-backups/
+sha256sum /c/Users/ROY/Desktop/works/ardh-prod-backups/<STAMP>.tar.gz     # must equal the VPS checksum
 ```
 Keep it until the release has been verified and the client has confirmed things work.
+(2026-11-26 release: the folder was copied with `scp -r` file by file — it works but is slow and noisy; use the single archive from now on.)
 
 ### 3.6 Backend deploy
+The GitHub repo is **private**: the VPS needs read access to pull. Use a **read-only deploy key** (GitHub → repo Settings → Deploy keys, "Allow write access" unticked; key at `/root/.ssh/ardh_backend_deploy`, remote set to the SSH URL). Never make the repo public for a deploy — it contains client and server details. (Not set up yet as of 2026-11-26.)
 ```bash
 cd /root/ARDH-Backend && git pull            # must say Fast-forward
 docker compose build api && docker compose up -d api

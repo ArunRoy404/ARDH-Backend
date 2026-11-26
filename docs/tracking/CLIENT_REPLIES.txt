@@ -18,15 +18,39 @@ Rules:
 
 Status: DRAFT = written, not sent yet / SENT = sent to client (add date).
 
+All fixes below were released to the live site on 26 Nov 2026.
+After the release, staff should refresh the site once (Ctrl + F5 on a
+computer) so the browser loads the new version.
+
 -------------------------------------------------------------
 P-01  Page resets to page 1 after "View Details"
-Status: pending (not resolved yet)
+Status: DRAFT - ready to send
 -------------------------------------------------------------
+Hi,
+
+REASON
+When you opened "View Details" on an entry from a later page and came
+back, the list was reloading its search box as if it were a new search.
+The system treats a new search as a reason to start again from page 1,
+so you were always sent back to the first page. This was a fault in the
+system - nothing on your side caused it.
+
+SOLUTION
+We have fixed it. The list now remembers the page you were on. After
+"View Details" (or going to another section and coming back) you return
+to the same page, with the same filters. Only a real change - a new
+search or a different filter - starts the list from page 1 again.
+This works on all lists (tenants, income, expenses, maintenance,
+equipment, AMC, apartments, owners and so on).
+
+If the old behaviour still shows, please refresh the page once
+(Ctrl + F5 on a computer) so your browser loads the new version.
 
 
 -------------------------------------------------------------
 P-05  Flat not available for a new tenant after move-out (flat 502)
-Status: DRAFT (investigation result - can be sent now, no deployment needed)
+Status: DRAFT - ready to send (investigation result; related
+        improvements released 26 Nov 2026)
 -------------------------------------------------------------
 Hi,
 
@@ -58,26 +82,108 @@ the tenant's page whenever needed - using "Edit" to correct the tenant's
 details, or "Move Out" if the flat should be empty, after which it will
 appear again when adding a new tenant.
 
-To make changes like this easier to trace in future, we are adding a
-record of permanent deletions to the activity history - showing who
-deleted what, and when.
-
+To make changes like this easier to trace in future, we have added a
+record of permanent deletions to the activity history - it now shows
+who permanently deleted what, and when. We also made the system more
+careful about which tenant counts as the current one for a flat (for
+example, an old lease that has already ended no longer blocks the flat).
 
 
 -------------------------------------------------------------
 P-04  Occupancy report: flat filter + received income
-Status: pending (not resolved yet)
+Status: DRAFT - ready to send
 -------------------------------------------------------------
+Hi,
+
+REASON
+The occupancy report was built to show occupancy and expected rent per
+building. It did not yet have a way to pick a single flat, and it did
+not show how much money was actually received - so these were new
+additions, not faults.
+
+SOLUTION
+The occupancy report now has:
+  1. A "Flat" filter. First choose a building, then choose a flat to see
+     only that flat. (The Flat filter becomes available once a building
+     is selected.)
+  2. Two new columns for the selected dates:
+       - Received Rent: rent payments received.
+       - Other Received: maintenance, water charges and other payments.
+     The totals for both are shown at the top of the report, and both
+     are included when you export the report to Excel.
+
+How the received amounts are counted: payments marked "Paid" or
+"Partial", with a payment date inside the selected date range.
+Security deposits are not counted, because they are refundable and not
+income. Deleted entries are not counted.
 
 
 -------------------------------------------------------------
 P-02  Bulk delete with one password
-Status: pending (not resolved yet)
+Status: DRAFT - ready to send
 -------------------------------------------------------------
+Hi,
+
+REASON
+Until now the system only allowed deleting one entry at a time, and
+each deletion asked for the admin password. This was how it was
+originally designed, not a fault - but we agree it was slow for
+cleaning up many entries.
+
+SOLUTION
+You can now delete many entries at once with a single password, in:
+Income, Expenses, Maintenance, Equipment and AMC Contracts.
+  1. Tick the boxes next to the entries (or the box at the top to select
+     all entries on the page).
+  2. A bar shows how many are selected - click Delete.
+  3. Enter the admin password once and confirm.
+Up to 100 entries can be deleted in one go. If some entries cannot be
+deleted, the others are still deleted and you are told which ones
+failed and why.
+
+Nothing is lost by mistake: deleted entries go to Settings -> Deleted
+History, where they can be restored.
+
+For Buildings, Apartments, Tenants, Owners, Vendors and Users,
+deletion stays one at a time on purpose, because other records depend
+on them.
 
 
 -------------------------------------------------------------
 P-03  Attachments from Excel bulk upload (zip upload)
-Status: pending (not resolved yet)
+Status: DRAFT - ready to send
 -------------------------------------------------------------
+Hi,
 
+REASON
+The Excel sheets used for bulk upload had file locations from the
+computer they were prepared on (for example "C:\Users\...\receipt.pdf").
+Those files exist only on that computer, so the system and other users'
+browsers could not open them. Attachments uploaded one by one worked,
+because there the file itself is sent to the system. We also checked
+all current attachments in the system: they all open correctly - no
+existing records needed any change.
+
+SOLUTION
+Bulk upload now accepts the documents themselves, in a .zip file:
+  1. Put all the documents for the sheet into one .zip file.
+  2. In the Excel attachment column, write only each file's name,
+     for example: receipt-001.pdf
+  3. In Bulk Upload, choose the Excel file and then the .zip file
+     ("Attachments (.zip, optional)"), and start the import.
+The system matches each file name to the file in the zip and attaches
+it properly. If a row has a computer file location, or a name that is
+not in the zip, that row is reported with a clear message instead of
+being saved with a link that does not work. Web links (starting with
+http) still work as before. This is available for tenants, income,
+expenses, maintenance and equipment.
+
+Accepted file types: PDF, JPG/JPEG, PNG, WEBP, DOC/DOCX, XLS/XLSX.
+Default limits: zip up to 100 MB, up to 1,000 files, each file up to
+10 MB. An admin can change these limits in Settings -> "Bulk upload
+attachments" - the small (i) icon next to each field shows our
+recommendation.
+
+Also improved: uploaded documents and bulk-upload files are now kept in
+permanent storage on the server, so they stay safe through future
+system updates. All existing documents were kept.
