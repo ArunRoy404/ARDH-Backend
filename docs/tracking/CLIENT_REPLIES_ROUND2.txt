@@ -1,0 +1,55 @@
+ARDH - CLIENT REPLIES, ROUND 2 (non-technical)
+==============================================
+
+Same rules as CLIENT_REPLIES.txt:
+  - Plain language. No code, file names, or technical terms.
+  - Two parts: REASON (why it happened, neutral, never "our fault") and
+    SOLUTION (what we changed and how to use it).
+  - Never name accounts, emails or admin details. Keep it short.
+  - Updated as we progress; final version only after the change is
+    DEPLOYED and checked on the live site.
+
+Status: ANALYZED = checked, fix agreed / DRAFT = fix built, not live /
+        READY = live and checked, ready to send / SENT = sent (add date).
+
+-------------------------------------------------------------
+R2-01 + R2-02  Income: flat search + date range; owner search + date range
+Status: ANALYZED (2026-12-01) - Batch E planned
+-------------------------------------------------------------
+Hi,
+
+REASON
+The search bar in the Income section is a general search. It looks for
+the text you type anywhere in an entry - the flat number, the building
+name, the notes and the payment reference. So searching "402" also
+showed flats such as 1402 or 4021, and entries whose payment reference
+happens to contain "402". The Income section also did not yet have an
+owner filter or From / To date fields.
+
+SOLUTION
+We have added new filters to the Income section:
+  - Building and Flat: pick the building, then type "402" in the Flat
+    filter and choose it - only that flat's entries are shown.
+  - Owner: type the owner's name (for example "Anas") in the Owner
+    filter and choose the owner - only entries for that owner's flats
+    are shown.
+  - From date / To date: shows only entries within those dates (both
+    dates included).
+All selected filters work together, so only entries that match every
+filter are shown. The Export button downloads exactly what you see on
+screen with the same filters. The general search bar is still there
+for searching notes and payment references.
+
+Note: entries are matched to the flat's current owner. If a flat's
+owner changes, its earlier entries will show under the new owner.
+
+After the update, please refresh the site once (Ctrl + F5 on a
+computer).
+
+Thanks!
+
+-------------------------------------------------------------
+R2-03 / R2-04  Video issues
+Status: not analyzed yet
+-------------------------------------------------------------
+(to be added after we review the videos)
