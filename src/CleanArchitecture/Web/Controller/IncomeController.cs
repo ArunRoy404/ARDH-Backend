@@ -25,6 +25,11 @@ public class IncomeController(IIncomeRecordService incomeRecordService, IUnitOfW
     /// <summary>
     /// [I-01] Retrieves all income records with support for pagination, search, and filters.
     /// </summary>
+    /// <remarks>
+    /// ownerId filters by the flat's current owner; records without a flat do not match.
+    /// startDate and endDate use whole-day bounds; endDate includes the whole day.
+    /// All supplied filters are combined with AND.
+    /// </remarks>
     [HttpGet]
     [SwaggerResponse(200, "List of income records retrieved successfully.", typeof(PaginatedList<IncomeRecordViewModel>))]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -36,12 +41,14 @@ public class IncomeController(IIncomeRecordService incomeRecordService, IUnitOfW
         [FromQuery] IncomeStatus? status = null,
         [FromQuery] Guid? buildingId = null,
         [FromQuery] Guid? apartmentId = null,
+        [FromQuery] Guid? ownerId = null,
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
         CancellationToken cancellationToken = default)
     {
         var result = await _incomeRecordService.GetPaginated(
-            page, pageSize, search, incomeType, status, buildingId, apartmentId, startDate, endDate, cancellationToken);
+            page, pageSize, search, incomeType, status, buildingId, apartmentId, startDate, endDate, cancellationToken,
+            ownerId: ownerId);
         return Ok(result);
     }
 
@@ -193,6 +200,11 @@ public class IncomeController(IIncomeRecordService incomeRecordService, IUnitOfW
     /// <summary>
     /// [I-08] Exports all filtered income records to an XLSX file.
     /// </summary>
+    /// <remarks>
+    /// Uses the same filters as the income list, including apartmentId and ownerId (the flat's current owner).
+    /// Records without a flat do not match ownerId. endDate includes the whole day; startDate starts at midnight.
+    /// All supplied filters are combined with AND.
+    /// </remarks>
     [HttpGet("download-xlsx")]
     [SwaggerResponse(200, "XLSX file exported and downloaded successfully.", typeof(FileResult))]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -201,12 +213,15 @@ public class IncomeController(IIncomeRecordService incomeRecordService, IUnitOfW
         [FromQuery] IncomeType? incomeType = null,
         [FromQuery] IncomeStatus? status = null,
         [FromQuery] Guid? buildingId = null,
+        [FromQuery] Guid? apartmentId = null,
+        [FromQuery] Guid? ownerId = null,
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
         CancellationToken cancellationToken = default)
     {
         var bytes = await _incomeRecordService.ExportToXlsx(
-            search, incomeType, status, buildingId, startDate, endDate, cancellationToken);
+            search, incomeType, status, buildingId, startDate, endDate, cancellationToken,
+            apartmentId: apartmentId, ownerId: ownerId);
         return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "income_records.xlsx");
     }
 }
