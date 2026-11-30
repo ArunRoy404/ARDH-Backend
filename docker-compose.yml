@@ -1,7 +1,13 @@
+# Deployed with Dokploy (Compose service). See DOKPLOY.md.
+# - No container_name: Dokploy names containers itself (<app>-db-1, <app>-api-1).
+# - No ports: Dokploy's Traefik reaches the api on port 8080 over its own network;
+#   nothing is published on the host. The domain is set in the Dokploy UI.
+# - Named volumes hold the client's data (database + uploaded files). Never deploy
+#   with "remove volumes" and never run `docker compose down -v`.
 services:
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: ${DB_CONTAINER_NAME:-ardh-db}
+    # Pinned so a redeploy can never silently upgrade the database engine.
+    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04
     restart: unless-stopped
     environment:
       ACCEPT_EULA: "Y"
@@ -20,7 +26,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: ${API_CONTAINER_NAME:-ardh-api}
     restart: unless-stopped
     depends_on:
       db:
@@ -32,6 +37,9 @@ services:
       # AppUrl stays as the internal localhost:8080 address - it's only used for
       # the container's own self-ping health check, not shown to clients.
       BaseURL: ${BASE_URL:-https://api.ardh.co.in}
+      # Browser origins allowed to call the API (replaces the dev list in appsettings.docker.json).
+      cors__0: ${CORS_ORIGIN_1:-https://ardh.co.in}
+      cors__1: ${CORS_ORIGIN_2:-https://www.ardh.co.in}
       Identity__Key: ${IDENTITY_KEY}
       MailConfigurations__Host: ${MAIL_SMTP_HOST}
       MailConfigurations__Port: ${MAIL_SMTP_PORT}
@@ -39,10 +47,15 @@ services:
       MailConfigurations__Username: ${MAIL_SMTP_USERNAME}
       MailConfigurations__Password: ${MAIL_SMTP_PASSWORD}
       MailConfigurations__From: ${MAIL_FROM}
-    ports:
-      # Only bind to localhost - Nginx (installed on the host) reverse-proxies
-      # to this port. The container is never exposed directly to the internet.
-      - "${API_HOST_PORT:-127.0.0.1:8080}:8080"
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/healthz -o /dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      # EF migrations run on startup; give the first boot time to apply them.
+      start_period: 120s
     volumes:
       - api-uploads:/app/image
       - api-documents:/app/document

@@ -15,6 +15,10 @@ RUN dotnet publish src/CleanArchitecture/CleanArchitecture.csproj -c Release -o 
 # --- Runtime stage ---
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
+# curl is used by the compose healthcheck (GET /healthz).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/publish .
 
 EXPOSE 8080
