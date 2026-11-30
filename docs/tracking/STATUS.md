@@ -102,8 +102,10 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 
 To be reviewed at the end of the round:
 
-- Backend: `POSTMAN_AND_FRONTEND_CHANGES.md`, `permanent_delete_warnings.json`, `masterData/`
-- Frontend: `permanent_delete_warnings.json`
+- ~~Backend: `POSTMAN_AND_FRONTEND_CHANGES.md`, `permanent_delete_warnings.json`, `masterData/`~~ — **removed 2026-11-30** (checked unused).
+- ~~Frontend: `permanent_delete_warnings.json` (root copy)~~ — **removed 2026-11-30** (`e793a57`; app uses `src/data/` copy, README fixed).
+
+**Fix later** (approved order: after file cleanup):
 - Backend hardening (later): single deletes accept the admin password in the URL query; repository single-record lookups include soft-deleted rows (single delete can re-delete).
 - Backend maintenance: AutoMapper 12.0.1 has a known vulnerability advisory (NU1903 build warning).
 - Frontend: occupancy report loading skeleton sized for 8 columns (table now has 10).
@@ -130,6 +132,7 @@ To be reviewed at the end of the round:
 
 | Date | Change |
 |---|---|
+| 2026-11-30 | **Cleanup (files)**: removed unused backend `POSTMAN_AND_FRONTEND_CHANGES.md`, `permanent_delete_warnings.json`, `masterData/WebSchemas.xlsx`; frontend root `permanent_delete_warnings.json` (`e793a57`). Each checked for references first; builds pass. Next: "fix later" items. |
 | 2026-11-30 | Client replies sent; **client confirmed everything looks good**. Release backups kept until the client says otherwise. Codex CLI not needed (VS Code extension used). |
 | 2026-11-30 | **Dokploy prep** (prod untouched): compose made Dokploy-ready (no container names/ports, api healthcheck, SQL Server pinned to 2022-CU28, CORS via env); Dokploy scripts in `deploy/dokploy/` (backup, restore-db, restore-files, test-create-admin); [DOKPLOY.md](../../DOKPLOY.md) (test deployment with dummy data) and [DOKPLOY_PROD_CHECKLIST.md](../../DOKPLOY_PROD_CHECKLIST.md) (everything required before prod moves). Local rehearsal passed. Next: deploy to a separate test Dokploy. |
 | 2026-11-27 | Frontend follow-up deployed (`14ebfce`): Bulk Upload dialog readable in dark mode; zip card works like the Excel dropzone (click, hover, drag-and-drop). Client message finalized (short, no account details). |
