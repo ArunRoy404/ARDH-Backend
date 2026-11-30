@@ -11,7 +11,7 @@ Details of each issue (root cause, evidence, agreed solution) live in [ISSUES.md
 Implementation specs (handed to Codex) will live in [specs/](specs/).
 Production deployments are logged in [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md).
 
-_Last updated: 2026-11-30 — **all 4 batches released to production on 2026-11-26 (UTC); client confirmed everything looks good**; see [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
+_Last updated: 2026-12-01 — **cleanup + fix-later Batches A–D done on `roy` (not deployed)**; **all 4 batches released to production on 2026-11-26 (UTC); client confirmed everything looks good**; see [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
 
 ---
 
@@ -27,6 +27,10 @@ _Last updated: 2026-11-30 — **all 4 batches released to production on 2026-11-
 Production steps for every release: **back up the prod DB first**, then deploy, then verify, then log it in the deployment log.
 
 **HARD RULE — never touch production data.** Our work on prod is limited to: deploying reviewed code, taking DB backups, restoring a backup only if a deployment fails, and read-only diagnostics (SELECT only). No edits, inserts, deletes or "data repairs" — not even to correct a record on the client's behalf. If an issue needs a code fix, we fix the code; if not, we explain to the client what happened and they correct their own data in the app.
+
+**Git rules (2026-11-30):** both repos — commit and push **only on `roy`**, never `main` (the developer merges; a push to frontend `main` redeploys production). **Codex never commits or pushes**; it leaves changes uncommitted, Claude reviews, then Claude commits and pushes `roy`.
+
+**Testing rule (2026-11-30):** no browser / visual / screenshot testing by AI agents (token cost). Claude does a careful code-level review plus build/lint and lists the screens to check; the developer or client does the visual checks.
 
 **Order rule:** fastest/easiest fixes first, so the client sees results early (see "Work order" below).
 
@@ -46,6 +50,10 @@ Statuses: `Open` → `Analyzed` → `Designed` → `Building` → `In review` �
 | P-04 | Occupancy report: flat filter + received income | Backend + Frontend | **Deployed 2026-11-26** (backend `412003e`, `dd84ddd`; frontend `b54fe80`) — [backend review](reports/BATCH-2-backend-review.md), [frontend review](reports/BATCH-2-frontend-review.md) | Client confirmed |
 | P-05 | Flat not offered for new tenant after move-out (flat 502) | Backend | **Not a system fault** (records hand-edited by client staff). Preventive occupancy fix + permanent-delete audit trail **deployed 2026-11-26** (`2382ade`, `889f4f7`) | Client confirmed |
 | R-01 | Uploaded documents not on persistent storage | Backend + server | **Fixed & deployed 2026-11-26** — new volumes, all 74 documents + 52 bulk files copied in and verified | — |
+| F-A | Quick UI fixes (occupancy skeleton, zip button dark mode + "1 file", owner properties search) | Frontend | **Done, on `roy`, not deployed** (`aa6494a`) | Developer/client visual check; next release |
+| F-B | Single-delete admin password in header only; move-out delete password check; no re-delete | Backend + Frontend | **Done, on `roy`, not deployed** (backend `8ae14fd`, frontend `e8ddb9c`) | Next release — **frontend first** |
+| F-C | Remove AutoMapper (NU1903 advisories) | Backend | **Done, on `roy`, not deployed** (`2cc7149`) | Next release |
+| F-D | Frontend tidy-up (hook order, nested logout button, unused CSS/imports) | Frontend | **Done, on `roy`, not deployed** (`31b102f`) | Next release |
 
 ---
 
@@ -95,12 +103,20 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [x] Batch 4 frontend fix-up `19282cf` (Bulk Upload dialog design in dark/light) — review PASSED.
 - [x] Batch 4 frontend fix-up 2 `14ebfce` (zip card: click anywhere, hover, drag-and-drop) — review PASSED (11/11 + suite).
 - [x] Follow-up frontend-only deploy of both fix-ups — DONE 2026-11-26 22:55 UTC (`14ebfce`; site backup `/root/backups/2026-11-26-2255/`).
-- [ ] Cleanup phase (list below — approve before deleting anything).
+- [x] Cleanup phase + fix-later Batches A–D — done 2026-12-01 (see "Cleanup + fix-later round").
 - [x] ~~Install Codex CLI~~ — not needed; the developer uses the Codex VS Code extension.
 
-## Cleanup candidates (NOT approved yet — do not delete)
+## Cleanup + fix-later round (done 2026-12-01, not deployed)
 
-To be reviewed at the end of the round:
+All items below are finished, reviewed and pushed to `roy` in both repos. Nothing from this round is in production yet.
+
+**Next release checklist (when the developer decides):** developer merges `roy` → `main` in both repos → full backups per `DEPLOYMENT_SAFETY.md` → deploy **frontend first** (Batch B: new frontend sends the password header, which the current backend already reads) → then backend (no migration in this round; AutoMapper removed, so the image restore must succeed) → developer/client screen checks (list below) → log in the deployment log.
+
+**Screens to check after release (developer/client):** occupancy loading placeholder (10 columns); Bulk Upload buttons in dark mode + "1 file"; owner details search; delete with right/wrong admin password; My Profile + change picture; logout tooltip + dialog; dashboard / building / maintenance stat cards.
+
+Remaining lint in frontend: 22 (react-hooks style rules `set-state-in-effect`, `exhaustive-deps`, `incompatible-library`) — left on purpose.
+
+Files removed:
 
 - ~~Backend: `POSTMAN_AND_FRONTEND_CHANGES.md`, `permanent_delete_warnings.json`, `masterData/`~~ — **removed 2026-11-30** (checked unused).
 - ~~Frontend: `permanent_delete_warnings.json` (root copy)~~ — **removed 2026-11-30** (`e793a57`; app uses `src/data/` copy, README fixed).
@@ -111,7 +127,7 @@ To be reviewed at the end of the round:
 - **Batch C** (maintenance) — **Done, code review passed** (backend `2cc7149`, pushed to `roy`; [Codex report](reports/BATCH-C-backend-codex.md): profile JSON identical 28/28 fields + 2/2 payloads, all 3 AutoMapper advisories gone, `dotnet list package --vulnerable` clean). Not deployed yet. Scope: **remove** AutoMapper instead of upgrading (used for 1 mapping, 2 call sites; newer versions changed licence). Replace with a hand-written `User → UserProfileResponse` mapper; profile JSON must stay identical. Prompt: [prompts/BATCH-C-backend.md](prompts/BATCH-C-backend.md).
 - **Batch D** (frontend tidy-up) — **Done, code review passed** (frontend, pushed to `roy`; [Codex report](reports/BATCH-D-frontend-codex.md); lint 43 → 22, `<path-to-image>` build warning gone). Not deployed yet. Scope: real issues (hook after early return in `DashboardStat`, nested button in `Logout`, unused CSS class with `<path-to-image>`, Node globals for `vite.config.js`) + unused imports/props. Lint 43 → ~22; the 22 remaining React-hooks style warnings are left on purpose (rewriting working logic, no visible gain). Prompt: [prompts/BATCH-D-frontend.md](prompts/BATCH-D-frontend.md).
 
-Original notes:
+Original notes (all resolved by Batches A–D):
 - Backend hardening (later): single deletes accept the admin password in the URL query; repository single-record lookups include soft-deleted rows (single delete can re-delete).
 - Backend maintenance: AutoMapper 12.0.1 has a known vulnerability advisory (NU1903 build warning).
 - Frontend: occupancy report loading skeleton sized for 8 columns (table now has 10).
