@@ -108,7 +108,7 @@ To be reviewed at the end of the round:
 **Fix later** (approved 2026-11-30) — batches, in order:
 - **Batch A** (quick UI): occupancy skeleton columns, "Choose zip" dark mode + "1 files", owner properties search box — **Done, code review passed** (frontend `aa6494a`, pushed to `roy`; prompt: [prompts/BATCH-A-frontend.md](prompts/BATCH-A-frontend.md), [Codex report](reports/BATCH-A-frontend-codex.md)). Build OK, lint 43 (was 44), touched files clean. No AI visual test (developer/client check visuals). Not deployed yet.
 - **Batch B** (security) — **Done, code review passed** (backend `8ae14fd`, frontend `e8ddb9c`, both pushed to `roy`; Codex reports [backend](reports/BATCH-B-backend-codex.md), [frontend](reports/BATCH-B-frontend-codex.md); Codex harness 104/104 HTTP + 22/22 service checks; builds OK; move-out delete has no UI caller, so the new check breaks nothing). Not deployed yet. Scope: admin password only in the `X-Admin-Password` header for all 13 single deletes (12 + tenant move-out, which currently has **no password check at all** — found 2026-11-30); already-deleted records can't be deleted again (11 services). Prompts: [backend](prompts/BATCH-B-backend.md), [frontend](prompts/BATCH-B-frontend.md). Deploy order later: **frontend first**, then backend (old backend also reads the header).
-- **Batch C** (maintenance): AutoMapper upgrade + full retest.
+- **Batch C** (maintenance) — **Building**: **remove** AutoMapper instead of upgrading (used for 1 mapping, 2 call sites; newer versions changed licence). Replace with a hand-written `User → UserProfileResponse` mapper; profile JSON must stay identical. Prompt: [prompts/BATCH-C-backend.md](prompts/BATCH-C-backend.md).
 - **Batch D** (optional): frontend lint / code tidy-up.
 
 Original notes:
