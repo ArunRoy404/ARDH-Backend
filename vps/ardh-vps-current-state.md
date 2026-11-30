@@ -1,4 +1,20 @@
-# ARDH VPS — Current Infrastructure (as of Sep 18, 2026)
+# ARDH VPS — Current Infrastructure
+
+> ## Update — 2026-11-26 (after the Batches 1–4 release)
+> The sections further down describe the server as of Sep 18, 2026. What changed since:
+> - **Live backend:** `ardh-api` rebuilt from `main` @ `b04c2fd`; `ardh-db` untouched (same `mssql-data` volume). EF migrations: 33 (latest `20261126200820_AddBulkAttachmentLimits`).
+> - **Uploads are all on volumes now:** `/app/image` ← `ardh-backend_api-uploads`, `/app/document` ← `ardh-backend_api-documents`, `/app/bulk-upload` ← `ardh-backend_api-bulk-uploads`. Counts at release: 49 / 74 / 52.
+> - **Nginx:** both `ardh-frontend` and `ardh-api` sites have a `location /api/upload/attachments-zip` block (`client_max_body_size 520m`, 300 s timeouts); everything else still 25m. Sites enabled also include `dev-api`, `dev-frontend` (Coolify test stack).
+> - **Frontend:** `/var/www/ardh-frontend` = build of `cc46078` (deployed with `npm run deploy` / `deploy.bat`).
+> - **Coolify** is installed and running (`coolify`, `coolify-db`, `coolify-redis`, `coolify-sentinel` + test app containers) — separate from the live stack.
+> - **Backups:** `/root/backups/<STAMP>/` (DB `.bak`, `files-*`, `frontend-site.tar.gz`, Nginx configs); off-server copies on the developer PC in `C:\Users\ROY\Desktop\works\ardh-prod-backups\`.
+> - **Server repo** `/root/ARDH-Backend` has uncommitted local edits to `deploy/backup-db.sh` and `deploy/restore-db.sh` (keep them). GitHub repo is private → set up a read-only deploy key for pulls.
+> - Disk at release: 96 G, 89 G free.
+> - How to deploy safely: [`../DEPLOYMENT_SAFETY.md`](../DEPLOYMENT_SAFETY.md). Every deployment is logged in [`production_deployment_log.md`](production_deployment_log.md).
+
+---
+
+## Original snapshot (as of Sep 18, 2026)
 
 **Server:** `200.234.37.191` (hostname `srv1903336`)
 **OS:** Ubuntu 24.04.4 LTS

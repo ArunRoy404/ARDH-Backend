@@ -330,7 +330,7 @@ ARDH-Backend/
 │   ├── guides/                   # Operational guides (DATABASE_GUIDE, DEPLOYMENT, WINDOWS/LINUX setup)
 │   ├── reports/                  # Audit reports & analysis logs (PROJECT_ANALYSIS, ARDH_DEEP_ANALYSIS)
 │   └── notes/                    # Environment & configuration note files
-├── deploy/                       # Deployment scripts & Nginx configuration examples
+├── deploy/                       # Old-VPS backup/restore scripts + Nginx example; dokploy/ = Dokploy scripts (see DOKPLOY.md)
 ├── postman/                      # Postman API Collection & environment files
 │   └── Ardh_Postman_Collection.json
 ├── tools/                        # Helper executables and tools (nuget.exe)

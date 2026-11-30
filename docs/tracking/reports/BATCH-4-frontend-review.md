@@ -26,3 +26,9 @@ _Date: 2026-11-27 · Repo `ardh-frontend`, branch `roy` · Commits reviewed: `e6
 ## Cosmetic (not blocking — added to cleanup list)
 - "Choose zip" button outline barely visible in dark mode (unlike "Browse Files").
 - File count text says "1 files" for a single file.
+
+## Fix-up review — `19282cf` (Bulk Upload dialog design, light + dark) — **PASSED**
+Requested after the developer's dark-mode look ([prompt](../prompts/BATCH-4-frontend-fixup.md), [Codex report](BATCH-4-frontend-fixup-codex.md)). 4 files, visual only: tabs = neutral segmented control (theme tokens); template notice = theme-token info card (hard-coded `blue-*` removed); zip picker = compact dashed card with archive icon and a real `Button` "Choose zip" identical to "Browse Files". Checked: developer's dark screenshot, light desktop and dark phone screenshots (no horizontal scroll); Batch 4 browser suite re-run 38/38 + 7/7 (behaviour unchanged). Build OK, lint = baseline (Codex).
+
+## Fix-up 2 review — `14ebfce` (zip card behaves like the Excel dropzone) — **PASSED**
+1 file (`BulkUploadAttachmentsPicker.jsx`): card is `role="button"` (Tab + Enter/Space), click anywhere opens the zip picker, dropzone-identical hover / drag-over / uploading styles with its own drag state, drop goes through the same `onSelect` checks, inner "Choose zip" is a non-interactive span (no double open), selected-file row/remove outside the clickable area. Browser test **11/11**: click on text and on the button open the chooser, Enter opens it, drag-over highlights only the zip card, dropped non-zip → inline error and no upload, dropped zip uploads and shows name + count, highlight clears after drop, remove does not open the chooser, no page errors. Batch 4 suite re-run 38/38 + 7/7. Test files removed (folders back to 0).

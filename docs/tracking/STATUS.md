@@ -11,7 +11,7 @@ Details of each issue (root cause, evidence, agreed solution) live in [ISSUES.md
 Implementation specs (handed to Codex) will live in [specs/](specs/).
 Production deployments are logged in [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md).
 
-_Last updated: 2026-11-26_
+_Last updated: 2026-11-27 — **all 4 batches released to production on 2026-11-26 (UTC)**; see [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
 
 ---
 
@@ -40,12 +40,12 @@ Statuses: `Open` → `Analyzed` → `Designed` → `Building` → `In review` �
 
 | ID | Issue | Repo(s) | Status | Next step |
 |---|---|---|---|---|
-| P-01 | List resets to page 1 after "View Details" | Frontend | **Built & review PASSED** (`2c7c605`, browser-tested) — [reports/BATCH-1-frontend-review.md](reports/BATCH-1-frontend-review.md) | Ready — ships in the combined release |
-| P-02 | Bulk delete with a single password | Backend + Frontend | **Built & review PASSED** — backend `fc5034c`, `4695341` (62/62); frontend `ce47b10` (23/23 browser checks) — [backend review](reports/BATCH-3-backend-review.md), [frontend review](reports/BATCH-3-frontend-review.md) | Ready — ships in the combined release |
-| P-03 | Excel bulk-upload attachments don't open (zip upload) | Backend + Frontend | Backend **DONE, review PASSED** (`c45c36f`, `6783fb0`, `3f5bffb`, `becb793` + fix-ups `e399c28` limits endpoint, `bbdd0be` public extension list; 29/29 local checks; migration verified schema-only) — [reports/BATCH-4-backend-review.md](reports/BATCH-4-backend-review.md) Frontend **DONE, review PASSED** (`e615e36`, `cc46078`; browser 38/38 + DB 6/6) — [reports/BATCH-4-frontend-review.md](reports/BATCH-4-frontend-review.md) | Release (with R-01 file copy-in) |
-| P-04 | Occupancy report: flat filter + received income | Backend + Frontend | **Built & review PASSED** — backend `412003e`, `dd84ddd`; frontend `b54fe80` (25/25 browser checks) — [backend review](reports/BATCH-2-backend-review.md), [frontend review](reports/BATCH-2-frontend-review.md) | Ready — ships in the combined release |
-| **R-01** | **Uploaded documents not on persistent storage — release would delete them (74 docs + 52 bulk files on prod)** | Backend + server | **RELEASE BLOCKER — found & verified on prod** — [ISSUES.md R-01](ISSUES.md) | Volumes in Batch 4 backend (spec A1); file copy-out/copy-in steps in release procedure |
-| P-05 | Flat not offered for new tenant after move-out (flat 502) | Backend | **Root cause found on prod: records hand-edited (not a system fault).** Preventive fix + permanent-delete audit trail **built & review PASSED** (`2382ade`, `889f4f7`, 15/15 local checks) — [reports/BATCH-1-backend-review.md](reports/BATCH-1-backend-review.md) | Send client explanation; ready — ships in the combined release |
+| P-01 | List resets to page 1 after "View Details" | Frontend | **Deployed 2026-11-26** (`2c7c605`) — [review](reports/BATCH-1-frontend-review.md) | Send client reply (CLIENT_REPLIES.txt) |
+| P-02 | Bulk delete with a single password | Backend + Frontend | **Deployed 2026-11-26** (backend `fc5034c`, `4695341`; frontend `ce47b10`, fix-up `f621621`) — [backend review](reports/BATCH-3-backend-review.md), [frontend review](reports/BATCH-3-frontend-review.md) | Send client reply |
+| P-03 | Excel bulk-upload attachments (zip upload + configurable limits) | Backend + Frontend + Nginx | **Deployed 2026-11-26** (backend `c45c36f`, `6783fb0`, `3f5bffb`, `becb793`, `e399c28`, `bbdd0be`; frontend `e615e36`, `cc46078`; Nginx zip-route block on both sites) — [backend review](reports/BATCH-4-backend-review.md), [frontend review](reports/BATCH-4-frontend-review.md) | Send client reply |
+| P-04 | Occupancy report: flat filter + received income | Backend + Frontend | **Deployed 2026-11-26** (backend `412003e`, `dd84ddd`; frontend `b54fe80`) — [backend review](reports/BATCH-2-backend-review.md), [frontend review](reports/BATCH-2-frontend-review.md) | Send client reply |
+| P-05 | Flat not offered for new tenant after move-out (flat 502) | Backend | **Not a system fault** (records hand-edited by client staff). Preventive occupancy fix + permanent-delete audit trail **deployed 2026-11-26** (`2382ade`, `889f4f7`) | Send client reply |
+| R-01 | Uploaded documents not on persistent storage | Backend + server | **Fixed & deployed 2026-11-26** — new volumes, all 74 documents + 52 bulk files copied in and verified | — |
 
 ---
 
@@ -65,8 +65,14 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 
 ## Open items / pending actions
 
+> **Paused 2026-11-27 — pick up here next session.** Release + frontend follow-up are live. Client message sent by the developer (short version, no account details). Still to do, in order:
+> 1. Push the backend `roy` docs commits (`git push origin roy` in ARDH-Backend) — the push from Claude was blocked by the safety check.
+> 2. Wait for the client to confirm the live site; then decide how long to keep backups `/root/backups/2026-11-26-2134/`, `/root/backups/2026-11-26-2255/` and the PC copy in `C:\Users\ROY\Desktop\works\ardh-prod-backups\`.
+> 3. Set up a read-only GitHub deploy key on the VPS before the next release (DEPLOYMENT_SAFETY.md §3.6).
+> 4. **Cleanup phase** — prepare the list (section "Cleanup candidates" below + code-health items), get approval, then remove.
+
 - [x] Run the P-05 / P-03 diagnostics on prod (read-only, 3 rounds) and record results in ISSUES.md.
-- [ ] Send the P-05 explanation to the client (draft in CLIENT_REPLIES.txt) and ask who should be on flat 502.
+- [ ] **Send the client replies** for P-01…P-05 (all ready in [CLIENT_REPLIES.txt](CLIENT_REPLIES.txt)); mark each SENT with the date.
 - [x] Design implementation batches and plan → [PLAN.md](PLAN.md).
 - [x] Write Batch 1 spec → [specs/BATCH-1.md](specs/BATCH-1.md).
 - [x] Codex builds Batch 1 backend (Parts B, C) → Claude review PASSED.
@@ -81,11 +87,16 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [x] Batch 4 frontend: Codex (`e615e36`, `cc46078`) → review PASSED (38/38 browser + 6/6 DB) — [reports/BATCH-4-frontend-review.md](reports/BATCH-4-frontend-review.md).
 - [x] Full local regression of all batches — PASSED ([reports/REGRESSION-pre-release.md](reports/REGRESSION-pre-release.md)).
 - [x] Local Docker dress rehearsal — PASSED ([reports/REHEARSAL-docker.md](reports/REHEARSAL-docker.md)).
-- [ ] Merge `roy` → `main` (backend, then frontend).
-- [ ] **Combined release after Batch 4** (decided 2026-11-27): full local regression → push `roy` → `main` → prod DB backup → backend deploy → frontend deploy → verify → log → client replies.
-- [ ] Specs for Batches 2–4 (written one batch at a time, after the previous ships).
-- [ ] Take a prod DB backup before any deployment (see deployment log process).
-- [ ] Install Codex CLI on the dev machine (`npm i -g @openai/codex`) — not found on PATH as of 2026-11-26.
+- [x] Merge `roy` → `main` (done by the developer; backend `main` @ `b04c2fd`, frontend `main` = `cc46078`).
+- [x] **Combined release — DONE 2026-11-26 (UTC):** DB backup + verify, files backup + counts, frontend + Nginx config backups, off-server copy (checksums match), Nginx zip-route block, backend deploy + R-01 file copy-in, frontend deploy, checks — [deployment log](../../vps/production_deployment_log.md).
+- [ ] **Client staff confirm on the live site** (developer has no prod login): page memory, occupancy flat filter + received columns, bulk delete (try Cancel first), Settings → Bulk upload attachments, zip picker in Bulk Upload, old attachments open.
+- [ ] **Keep the release backups** (`/root/backups/2026-11-26-2134/` on the VPS, `C:\Users\ROY\Desktop\works\ardh-prod-backups\2026-11-26-2134\` on the PC) until the client confirms; then decide how long to keep them.
+- [ ] **Set up a read-only GitHub deploy key on the VPS** before the next release (repo is private; it was made public briefly for this release's pull) — see `DEPLOYMENT_SAFETY.md` §3.6.
+- [x] Batch 4 frontend fix-up `19282cf` (Bulk Upload dialog design in dark/light) — review PASSED.
+- [x] Batch 4 frontend fix-up 2 `14ebfce` (zip card: click anywhere, hover, drag-and-drop) — review PASSED (11/11 + suite).
+- [x] Follow-up frontend-only deploy of both fix-ups — DONE 2026-11-26 22:55 UTC (`14ebfce`; site backup `/root/backups/2026-11-26-2255/`).
+- [ ] Cleanup phase (list below — approve before deleting anything).
+- [ ] Install Codex CLI on the dev machine (`npm i -g @openai/codex`) — not found on PATH as of 2026-11-26 (Codex is used via the VS Code extension instead).
 
 ## Cleanup candidates (NOT approved yet — do not delete)
 
@@ -119,8 +130,9 @@ To be reviewed at the end of the round:
 
 | Date | Change |
 |---|---|
-| 2026-11-26 | Tracker created. Local env set up. P-01 … P-05 analyzed against the code; decisions for P-02/P-03/P-04 agreed. |
-| 2026-11-26 | Work order agreed (easiest first, 4 batches). Client-reply file added. Prod diagnostic script added (`sql/prod-diagnostics.sql`). |
+| 2026-11-30 | **Dokploy prep** (prod untouched): compose made Dokploy-ready (no container names/ports, api healthcheck, SQL Server pinned to 2022-CU28, CORS via env); Dokploy scripts in `deploy/dokploy/` (backup, restore-db, restore-files, test-create-admin); [DOKPLOY.md](../../DOKPLOY.md) (test deployment with dummy data) and [DOKPLOY_PROD_CHECKLIST.md](../../DOKPLOY_PROD_CHECKLIST.md) (everything required before prod moves). Local rehearsal passed. Next: deploy to a separate test Dokploy. |
+| 2026-11-27 | Frontend follow-up deployed (`14ebfce`): Bulk Upload dialog readable in dark mode; zip card works like the Excel dropzone (click, hover, drag-and-drop). Client message finalized (short, no account details). |
+| 2026-11-27 | **Released to production** (backend `b04c2fd`, frontend `cc46078`): backups verified (DB, files 49/74/52, frontend, Nginx, off-server copy), Nginx zip-route block, 1 migration applied, R-01 volumes + file copy-in, all checks passed. Client replies for P-01…P-05 finalized. |
 | 2026-11-27 | Docker dress rehearsal passed: backup/verify, file copy-out, deploy (documents empty until copy-in — R-01 confirmed), copy-in with identical checksums, files survive a further rebuild. |
 | 2026-11-27 | Full pre-release regression passed (all 8 suites; only the known `Logout.jsx` warning); local DB back to its starting state. |
 | 2026-11-27 | Batch 4 frontend built by Codex (`e615e36` Settings limits + info hints, `cc46078` optional zip in bulk upload); review passed, no fix-up. **All 4 batches done.** Cosmetic: dark-mode "Choose zip" outline, "1 files" wording. |
@@ -139,3 +151,5 @@ To be reviewed at the end of the round:
 | 2026-11-26 | Batch 1 backend built by Codex (`2382ade`, `889f4f7`); Claude review passed, 15/15 local acceptance checks. |
 | 2026-11-26 | Batch plan written (PLAN.md) and Batch 1 spec (specs/BATCH-1.md). Hard rule added: never touch prod data. |
 | 2026-11-26 | Prod diagnostics rounds 1–3 run. P-05: flat 502 records were hand-edited after a successful move-out/add — not a system fault; no data repair needed. P-03: no broken attachments in prod. |
+| 2026-11-26 | Tracker created. Local env set up. P-01 … P-05 analyzed against the code; decisions for P-02/P-03/P-04 agreed. |
+| 2026-11-26 | Work order agreed (easiest first, 4 batches). Client-reply file added. Prod diagnostic script added (`sql/prod-diagnostics.sql`). |
