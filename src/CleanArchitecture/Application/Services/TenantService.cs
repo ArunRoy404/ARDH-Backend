@@ -547,7 +547,7 @@ public class TenantService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IAc
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var tenant = await _unitOfWork.TenantRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var tenant = await _unitOfWork.TenantRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw TenantException.NotFoundException("The specified tenant does not exist.");
 
         var apartment = await _unitOfWork.ApartmentRepository.FirstOrDefaultAsync(x => x.Id == tenant.ApartmentId);

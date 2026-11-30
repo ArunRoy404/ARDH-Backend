@@ -305,7 +305,7 @@ public class EquipmentService(
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var equipment = await _unitOfWork.EquipmentRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var equipment = await _unitOfWork.EquipmentRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw EquipmentException.NotFoundException($"Equipment with ID '{id}' was not found.");
 
         await SoftDeleteAsync(equipment, cancellationToken);

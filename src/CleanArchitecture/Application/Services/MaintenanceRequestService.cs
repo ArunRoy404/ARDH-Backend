@@ -622,7 +622,7 @@ public class MaintenanceRequestService(
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var maintenanceRequest = await _unitOfWork.MaintenanceRequestRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var maintenanceRequest = await _unitOfWork.MaintenanceRequestRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw MaintenanceRequestException.NotFoundException($"Maintenance request with ID '{id}' was not found.");
 
         await SoftDeleteAsync(maintenanceRequest, cancellationToken);

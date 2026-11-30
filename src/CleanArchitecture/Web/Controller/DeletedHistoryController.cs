@@ -1,4 +1,5 @@
 using CleanArchitecture.Application;
+using CleanArchitecture.Application.Common.Utilities;
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Shared.Models;
 using CleanArchitecture.Shared.Models.DeletedHistory;
@@ -72,18 +73,9 @@ public class DeletedHistoryController(IDeletedHistoryService deletedHistoryServi
     [SwaggerResponse(400, "Invalid Admin password.")]
     [SwaggerResponse(401, "Unauthorized access.")]
     [SwaggerResponse(404, "Deleted history record not found.")]
-    public async Task<IActionResult> Delete(Guid id, [FromQuery] string? password, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, [FromHeader(Name = "X-Admin-Password")] string? adminPassword, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(password))
-        {
-            if (HttpContext.Request.Headers.TryGetValue("X-Admin-Password", out var headerPassword))
-            {
-                password = headerPassword.ToString();
-            }
-        }
-
-        var settings = await _unitOfWork.SettingRepository.FirstOrDefaultAsync(x => true);
-        if (settings == null || string.IsNullOrEmpty(password) || !CleanArchitecture.Application.Common.Utilities.StringHelper.Verify(password, settings.AdminPassword))
+        if (!await AdminPasswordHelper.IsValidAsync(_unitOfWork, adminPassword))
         {
             return BadRequest(new { message = "Invalid Admin password." });
         }

@@ -196,7 +196,7 @@ public class VendorService(
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var vendor = await _unitOfWork.VendorRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var vendor = await _unitOfWork.VendorRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw VendorException.NotFoundException($"Vendor with ID '{id}' was not found.");
 
         var now = DateTime.UtcNow;

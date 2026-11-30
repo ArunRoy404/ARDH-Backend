@@ -442,7 +442,7 @@ public class ExpenseRecordService(
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var record = await _unitOfWork.ExpenseRecordRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var record = await _unitOfWork.ExpenseRecordRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw ExpenseRecordException.NotFoundException($"Expense record with ID '{id}' was not found.");
 
         await SoftDeleteAsync(record, cancellationToken);

@@ -345,7 +345,7 @@ public class AmcContractService(
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var contract = await _unitOfWork.AmcContractRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var contract = await _unitOfWork.AmcContractRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw AmcContractException.NotFoundException($"AMC Contract with ID '{id}' was not found.");
 
         await SoftDeleteAsync(contract, cancellationToken);

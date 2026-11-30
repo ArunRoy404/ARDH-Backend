@@ -461,7 +461,7 @@ public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, 
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var apartment = await _unitOfWork.ApartmentRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var apartment = await _unitOfWork.ApartmentRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw ApartmentException.NotFoundException("The specified apartment does not exist.");
 
         apartment.IsDeleted = true;

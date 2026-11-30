@@ -390,7 +390,7 @@ public class IncomeRecordService(
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var record = await _unitOfWork.IncomeRecordRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var record = await _unitOfWork.IncomeRecordRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw IncomeRecordException.NotFoundException($"Income record with ID '{id}' was not found.");
 
         await SoftDeleteAsync(record, cancellationToken);

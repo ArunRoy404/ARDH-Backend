@@ -100,18 +100,9 @@ public class OwnerController(IOwnerService ownerService, IUnitOfWork unitOfWork)
     [SwaggerResponse(400, "Invalid Admin password.")]
     [SwaggerResponse(401, "Unauthorized access.")]
     [SwaggerResponse(404, "Owner not found.")]
-    public async Task<IActionResult> Delete(Guid id, [FromQuery] string? password, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, [FromHeader(Name = "X-Admin-Password")] string? adminPassword, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(password))
-        {
-            if (HttpContext.Request.Headers.TryGetValue("X-Admin-Password", out var headerPassword))
-            {
-                password = headerPassword.ToString();
-            }
-        }
-
-        var settings = await _unitOfWork.SettingRepository.FirstOrDefaultAsync(x => true);
-        if (settings == null || string.IsNullOrEmpty(password) || !StringHelper.Verify(password, settings.AdminPassword))
+        if (!await AdminPasswordHelper.IsValidAsync(_unitOfWork, adminPassword))
         {
             return BadRequest(new { message = "Invalid Admin password." });
         }

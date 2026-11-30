@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using CleanArchitecture.Application;
+using CleanArchitecture.Application.Common.Utilities;
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Shared.Domain.Enums;
 using CleanArchitecture.Shared.Models;
@@ -104,18 +105,9 @@ public class TenantController(ITenantService tenantService, ITenantMoveOutServic
     [SwaggerResponse(400, "Invalid Admin password.")]
     [SwaggerResponse(401, "Unauthorized access.")]
     [SwaggerResponse(404, "Tenant not found.")]
-    public async Task<IActionResult> Delete(Guid id, [FromQuery] string? password, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete(Guid id, [FromHeader(Name = "X-Admin-Password")] string? adminPassword, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(password))
-        {
-            if (HttpContext.Request.Headers.TryGetValue("X-Admin-Password", out var headerPassword))
-            {
-                password = headerPassword.ToString();
-            }
-        }
-
-        var settings = await _unitOfWork.SettingRepository.FirstOrDefaultAsync(x => true);
-        if (settings == null || string.IsNullOrEmpty(password) || !CleanArchitecture.Application.Common.Utilities.StringHelper.Verify(password, settings.AdminPassword))
+        if (!await AdminPasswordHelper.IsValidAsync(_unitOfWork, adminPassword))
         {
             return BadRequest(new { message = "Invalid Admin password." });
         }
@@ -178,8 +170,13 @@ public class TenantController(ITenantService tenantService, ITenantMoveOutServic
     [SwaggerResponse(400, "Invalid admin password.")]
     [SwaggerResponse(401, "Unauthorized access.")]
     [SwaggerResponse(404, "Move-out record not found.")]
-    public async Task<IActionResult> DeleteMoveOut(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> DeleteMoveOut(Guid id, [FromHeader(Name = "X-Admin-Password")] string? adminPassword, CancellationToken cancellationToken)
     {
+        if (!await AdminPasswordHelper.IsValidAsync(_unitOfWork, adminPassword))
+        {
+            return BadRequest(new { message = "Invalid Admin password." });
+        }
+
         await _tenantMoveOutService.DeleteMoveOut(id, cancellationToken);
         return Ok(new { message = "Move-out record deleted successfully." });
     }
