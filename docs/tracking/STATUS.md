@@ -105,7 +105,13 @@ To be reviewed at the end of the round:
 - ~~Backend: `POSTMAN_AND_FRONTEND_CHANGES.md`, `permanent_delete_warnings.json`, `masterData/`~~ — **removed 2026-11-30** (checked unused).
 - ~~Frontend: `permanent_delete_warnings.json` (root copy)~~ — **removed 2026-11-30** (`e793a57`; app uses `src/data/` copy, README fixed).
 
-**Fix later** (approved order: after file cleanup):
+**Fix later** (approved 2026-11-30) — batches, in order:
+- **Batch A** (quick UI): occupancy skeleton columns, "Choose zip" dark mode + "1 files", owner properties search box — **Building** (prompt: [prompts/BATCH-A-frontend.md](prompts/BATCH-A-frontend.md)).
+- **Batch B** (security): admin password out of the URL for single deletes (8 endpoints + owner delete), deleted records can't be re-deleted.
+- **Batch C** (maintenance): AutoMapper upgrade + full retest.
+- **Batch D** (optional): frontend lint / code tidy-up.
+
+Original notes:
 - Backend hardening (later): single deletes accept the admin password in the URL query; repository single-record lookups include soft-deleted rows (single delete can re-delete).
 - Backend maintenance: AutoMapper 12.0.1 has a known vulnerability advisory (NU1903 build warning).
 - Frontend: occupancy report loading skeleton sized for 8 columns (table now has 10).
