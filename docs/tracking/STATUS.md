@@ -106,7 +106,7 @@ To be reviewed at the end of the round:
 - ~~Frontend: `permanent_delete_warnings.json` (root copy)~~ — **removed 2026-11-30** (`e793a57`; app uses `src/data/` copy, README fixed).
 
 **Fix later** (approved 2026-11-30) — batches, in order:
-- **Batch A** (quick UI): occupancy skeleton columns, "Choose zip" dark mode + "1 files", owner properties search box — **Building** (prompt: [prompts/BATCH-A-frontend.md](prompts/BATCH-A-frontend.md)).
+- **Batch A** (quick UI): occupancy skeleton columns, "Choose zip" dark mode + "1 files", owner properties search box — **Done, code review passed** (frontend `aa6494a`, pushed to `roy`; prompt: [prompts/BATCH-A-frontend.md](prompts/BATCH-A-frontend.md), [Codex report](reports/BATCH-A-frontend-codex.md)). Build OK, lint 43 (was 44), touched files clean. No AI visual test (developer/client check visuals). Not deployed yet.
 - **Batch B** (security): admin password out of the URL for single deletes (8 endpoints + owner delete), deleted records can't be re-deleted.
 - **Batch C** (maintenance): AutoMapper upgrade + full retest.
 - **Batch D** (optional): frontend lint / code tidy-up.
@@ -138,6 +138,7 @@ Original notes:
 
 | Date | Change |
 |---|---|
+| 2026-11-30 | **Batch A** (frontend `aa6494a`): occupancy skeleton uses table column count; "1 file" wording; "Choose zip"/"Browse Files" visible in dark mode; owner properties search works. Code review passed. New rules: Codex never commits/pushes (Claude does, `roy` only); no AI visual testing — developer/client check screens. |
 | 2026-11-30 | **Cleanup (files)**: removed unused backend `POSTMAN_AND_FRONTEND_CHANGES.md`, `permanent_delete_warnings.json`, `masterData/WebSchemas.xlsx`; frontend root `permanent_delete_warnings.json` (`e793a57`). Each checked for references first; builds pass. Next: "fix later" items. |
 | 2026-11-30 | Client replies sent; **client confirmed everything looks good**. Release backups kept until the client says otherwise. Codex CLI not needed (VS Code extension used). |
 | 2026-11-30 | **Dokploy prep** (prod untouched): compose made Dokploy-ready (no container names/ports, api healthcheck, SQL Server pinned to 2022-CU28, CORS via env); Dokploy scripts in `deploy/dokploy/` (backup, restore-db, restore-files, test-create-admin); [DOKPLOY.md](../../DOKPLOY.md) (test deployment with dummy data) and [DOKPLOY_PROD_CHECKLIST.md](../../DOKPLOY_PROD_CHECKLIST.md) (everything required before prod moves). Local rehearsal passed. Next: deploy to a separate test Dokploy. |
