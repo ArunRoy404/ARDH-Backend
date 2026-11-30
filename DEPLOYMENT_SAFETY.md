@@ -4,6 +4,8 @@
 
 The production database and uploaded files belong to the client. They are irreplaceable. When in doubt: **stop and ask the developer.**
 
+> **Planned move to Dokploy (not done yet).** Production still runs on the VPS described below, and everything in this file applies to it. Since 2026-11-30 `docker-compose.yml` on the `roy` branch is set up for Dokploy (no `127.0.0.1:8080` port for Nginx, no fixed container names) — **do not deploy it to this VPS**; it would take the API offline. Releases to this VPS must keep the old compose file (from `main` / before the Dokploy commit) until the move. The Dokploy test setup is in [DOKPLOY.md](DOKPLOY.md); every step required before production moves is in [DOKPLOY_PROD_CHECKLIST.md](DOKPLOY_PROD_CHECKLIST.md).
+
 ---
 
 ## 1. Hard rules — never break these

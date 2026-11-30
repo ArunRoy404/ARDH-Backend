@@ -9,6 +9,7 @@ Before any action that touches production (the VPS, `api.ardh.co.in`, `ardh.co.i
 - **Migrations: schema-only, developer-approved.** Never run `dotnet ef database update` against prod.
 - **Never commit backups or client data** to git.
 - When unsure, stop and ask the developer.
+- **Dokploy move is planned, not done:** production is still the old VPS. `docker-compose.yml` on `roy` is now the Dokploy version — do not deploy it to the old VPS. Test setup: [DOKPLOY.md](DOKPLOY.md); production move: [DOKPLOY_PROD_CHECKLIST.md](DOKPLOY_PROD_CHECKLIST.md).
 
 ## Working on this repo
 - Work on the branch you are told to (currently `roy`); never push unless asked.
