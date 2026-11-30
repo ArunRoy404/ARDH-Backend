@@ -14,7 +14,7 @@ Status: ANALYZED = checked, fix agreed / DRAFT = fix built, not live /
 
 -------------------------------------------------------------
 R2-01 + R2-02  Income: flat search + date range; owner search + date range
-Status: ANALYZED (2026-12-01) - backend part built (E1); screen part (E2) next
+Status: DRAFT (2026-12-01) - built (Batch E), not live yet
 -------------------------------------------------------------
 Hi,
 
