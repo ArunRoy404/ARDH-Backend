@@ -65,10 +65,10 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 
 ## Open items / pending actions
 
-> **2026-11-30:** Client replies sent; client confirmed on the live site that everything looks good. Backend `roy` pushed. Remaining:
+> **2026-12-01:** All fix-later batches (A–D) done and pushed to `roy`; nothing deployed. **2026-11-30:** Client replies sent; client confirmed on the live site that everything looks good. Backend `roy` pushed. Remaining:
 > 1. Keep backups `/root/backups/2026-11-26-2134/`, `/root/backups/2026-11-26-2255/` (VPS) and `C:\Users\ROY\Desktop\works\ardh-prod-backups\` (PC) **until the client says otherwise**.
 > 2. Set up a read-only GitHub deploy key on the VPS before the next release (DEPLOYMENT_SAFETY.md §3.6).
-> 3. **Cleanup phase** — list in "Cleanup candidates" below; get approval, then remove.
+> 3. ~~Cleanup phase~~ — **done 2026-12-01**: file cleanup + fix-later Batches A–D reviewed and pushed to `roy` (not deployed). Next release (when the developer decides): merge `roy` → `main`, backups, **frontend first**, then backend.
 > 4. Dokploy: deploy to a separate test Dokploy (see change log 2026-11-30).
 
 - [x] Run the P-05 / P-03 diagnostics on prod (read-only, 3 rounds) and record results in ISSUES.md.
@@ -109,7 +109,7 @@ To be reviewed at the end of the round:
 - **Batch A** (quick UI): occupancy skeleton columns, "Choose zip" dark mode + "1 files", owner properties search box — **Done, code review passed** (frontend `aa6494a`, pushed to `roy`; prompt: [prompts/BATCH-A-frontend.md](prompts/BATCH-A-frontend.md), [Codex report](reports/BATCH-A-frontend-codex.md)). Build OK, lint 43 (was 44), touched files clean. No AI visual test (developer/client check visuals). Not deployed yet.
 - **Batch B** (security) — **Done, code review passed** (backend `8ae14fd`, frontend `e8ddb9c`, both pushed to `roy`; Codex reports [backend](reports/BATCH-B-backend-codex.md), [frontend](reports/BATCH-B-frontend-codex.md); Codex harness 104/104 HTTP + 22/22 service checks; builds OK; move-out delete has no UI caller, so the new check breaks nothing). Not deployed yet. Scope: admin password only in the `X-Admin-Password` header for all 13 single deletes (12 + tenant move-out, which currently has **no password check at all** — found 2026-11-30); already-deleted records can't be deleted again (11 services). Prompts: [backend](prompts/BATCH-B-backend.md), [frontend](prompts/BATCH-B-frontend.md). Deploy order later: **frontend first**, then backend (old backend also reads the header).
 - **Batch C** (maintenance) — **Done, code review passed** (backend `2cc7149`, pushed to `roy`; [Codex report](reports/BATCH-C-backend-codex.md): profile JSON identical 28/28 fields + 2/2 payloads, all 3 AutoMapper advisories gone, `dotnet list package --vulnerable` clean). Not deployed yet. Scope: **remove** AutoMapper instead of upgrading (used for 1 mapping, 2 call sites; newer versions changed licence). Replace with a hand-written `User → UserProfileResponse` mapper; profile JSON must stay identical. Prompt: [prompts/BATCH-C-backend.md](prompts/BATCH-C-backend.md).
-- **Batch D** (frontend tidy-up) — **Building**: real issues (hook after early return in `DashboardStat`, nested button in `Logout`, unused CSS class with `<path-to-image>`, Node globals for `vite.config.js`) + unused imports/props. Lint 43 → ~22; the 22 remaining React-hooks style warnings are left on purpose (rewriting working logic, no visible gain). Prompt: [prompts/BATCH-D-frontend.md](prompts/BATCH-D-frontend.md).
+- **Batch D** (frontend tidy-up) — **Done, code review passed** (frontend, pushed to `roy`; [Codex report](reports/BATCH-D-frontend-codex.md); lint 43 → 22, `<path-to-image>` build warning gone). Not deployed yet. Scope: real issues (hook after early return in `DashboardStat`, nested button in `Logout`, unused CSS class with `<path-to-image>`, Node globals for `vite.config.js`) + unused imports/props. Lint 43 → ~22; the 22 remaining React-hooks style warnings are left on purpose (rewriting working logic, no visible gain). Prompt: [prompts/BATCH-D-frontend.md](prompts/BATCH-D-frontend.md).
 
 Original notes:
 - Backend hardening (later): single deletes accept the admin password in the URL query; repository single-record lookups include soft-deleted rows (single delete can re-delete).
@@ -138,6 +138,7 @@ Original notes:
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | **Batch D** (frontend `31b102f`): `DashboardStat` hook order, single logout button (Base UI `render`), unused `.transition-screen-bg` removed (build warning gone), Node globals for config files, unused imports/props. Lint 43 → 22. Code review passed. **All fix-later batches done.** |
 | 2026-12-01 | **Batch C** (backend `2cc7149`): AutoMapper removed; hand-written `User → UserProfileResponse` mapper, profile JSON verified identical; NU1903 advisories gone, no vulnerable packages. Code review passed. |
 | 2026-11-30 | **Batch B** (backend `8ae14fd`, frontend `e8ddb9c`): single-delete admin password only in `X-Admin-Password` header (13 endpoints, `?password=` rejected); tenant move-out delete now checks the password (had none); already-deleted records can't be deleted again (11 services). Code review passed. Deploy frontend first. |
 | 2026-11-30 | **Batch A** (frontend `aa6494a`): occupancy skeleton uses table column count; "1 file" wording; "Choose zip"/"Browse Files" visible in dark mode; owner properties search works. Code review passed. New rules: Codex never commits/pushes (Claude does, `roy` only); no AI visual testing — developer/client check screens. |
