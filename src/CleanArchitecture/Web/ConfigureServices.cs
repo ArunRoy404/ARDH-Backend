@@ -18,7 +18,6 @@ public static class ConfigureServices
     {
         services.AddHttpContextAccessor();
         services.AddEndpointsApiExplorer();
-        services.AddAutoMapper(Assembly.GetExecutingAssembly());
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
         services.AddFluentValidationAutoValidation();
         services.AddFluentValidationClientsideAdapters();
