@@ -107,7 +107,7 @@ To be reviewed at the end of the round:
 
 **Fix later** (approved 2026-11-30) — batches, in order:
 - **Batch A** (quick UI): occupancy skeleton columns, "Choose zip" dark mode + "1 files", owner properties search box — **Done, code review passed** (frontend `aa6494a`, pushed to `roy`; prompt: [prompts/BATCH-A-frontend.md](prompts/BATCH-A-frontend.md), [Codex report](reports/BATCH-A-frontend-codex.md)). Build OK, lint 43 (was 44), touched files clean. No AI visual test (developer/client check visuals). Not deployed yet.
-- **Batch B** (security): admin password out of the URL for single deletes (8 endpoints + owner delete), deleted records can't be re-deleted.
+- **Batch B** (security) — **Building**: admin password only in the `X-Admin-Password` header for all 13 single deletes (12 + tenant move-out, which currently has **no password check at all** — found 2026-11-30); already-deleted records can't be deleted again (11 services). Prompts: [backend](prompts/BATCH-B-backend.md), [frontend](prompts/BATCH-B-frontend.md). Deploy order later: **frontend first**, then backend (old backend also reads the header).
 - **Batch C** (maintenance): AutoMapper upgrade + full retest.
 - **Batch D** (optional): frontend lint / code tidy-up.
 
