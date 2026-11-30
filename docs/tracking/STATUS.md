@@ -130,6 +130,7 @@ To be reviewed at the end of the round:
 
 | Date | Change |
 |---|---|
+| 2026-11-30 | **Dokploy prep** (prod untouched): compose made Dokploy-ready (no container names/ports, api healthcheck, SQL Server pinned to 2022-CU28, CORS via env); Dokploy scripts in `deploy/dokploy/` (backup, restore-db, restore-files, test-create-admin); [DOKPLOY.md](../../DOKPLOY.md) (test deployment with dummy data) and [DOKPLOY_PROD_CHECKLIST.md](../../DOKPLOY_PROD_CHECKLIST.md) (everything required before prod moves). Local rehearsal passed. Next: deploy to a separate test Dokploy. |
 | 2026-11-27 | Frontend follow-up deployed (`14ebfce`): Bulk Upload dialog readable in dark mode; zip card works like the Excel dropzone (click, hover, drag-and-drop). Client message finalized (short, no account details). |
 | 2026-11-27 | **Released to production** (backend `b04c2fd`, frontend `cc46078`): backups verified (DB, files 49/74/52, frontend, Nginx, off-server copy), Nginx zip-route block, 1 migration applied, R-01 volumes + file copy-in, all checks passed. Client replies for P-01…P-05 finalized. |
 | 2026-11-27 | Docker dress rehearsal passed: backup/verify, file copy-out, deploy (documents empty until copy-in — R-01 confirmed), copy-in with identical checksums, files survive a further rebuild. |
