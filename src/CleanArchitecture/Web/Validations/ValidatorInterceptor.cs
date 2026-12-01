@@ -20,7 +20,11 @@ public class ValidatorInterceptor : IValidatorInterceptor
             foreach (var error in result.Errors)
             {
                 var validationError = new Error($"{ApplicationConstants.Name}.{ErrorRespondCode.BAD_REQUEST}", error.ErrorMessage);
-                validationError.AddErrorProperty(new ErrorProperty(error.PropertyName, error.AttemptedValue == null ? "null" : error.AttemptedValue?.ToString() ?? "null"));
+                var isSmtpSecret = actionContext.HttpContext.Request.Path.StartsWithSegments("/api/settings/smtp", StringComparison.OrdinalIgnoreCase)
+                    && error.PropertyName.EndsWith("Password", StringComparison.OrdinalIgnoreCase);
+                validationError.AddErrorProperty(new ErrorProperty(error.PropertyName, isSmtpSecret
+                    ? "[redacted]"
+                    : error.AttemptedValue == null ? "null" : error.AttemptedValue?.ToString() ?? "null"));
                 errors.Add(validationError);
 
                 var errorResponse = new ErrorResponse(errors);

@@ -51,6 +51,13 @@ public class SettingConfiguration : IEntityTypeConfiguration<Setting>
             .HasDefaultValue(BulkAttachmentLimits.DefaultFiles);
 
         builder.Property(x => x.UpdatedBy);
+        builder.Property(x => x.SmtpHost).IsRequired().HasMaxLength(255).HasDefaultValue("");
+        builder.Property(x => x.SmtpPort).IsRequired().HasDefaultValue(465);
+        builder.Property(x => x.SmtpUseSsl).IsRequired().HasDefaultValue(true);
+        builder.Property(x => x.SmtpUsername).IsRequired().HasMaxLength(255).HasDefaultValue("");
+        builder.Property(x => x.SmtpPasswordEncrypted).IsRequired().HasMaxLength(1000).HasDefaultValue("");
+        builder.Property(x => x.SmtpFrom).IsRequired().HasMaxLength(255).HasDefaultValue("");
+        builder.Property(x => x.SmtpDisplayName).IsRequired().HasMaxLength(255).HasDefaultValue("Ardh Property Management");
 
         builder.Property(x => x.UpdatedAt)
             .IsRequired();

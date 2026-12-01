@@ -10,6 +10,14 @@ public class LoggingMiddleware(RequestDelegate next, ILogger<LoggingMiddleware> 
 
     public async Task InvokeAsync(HttpContext context)
     {
+        // These bodies contain SMTP/admin secrets, including the reveal response.
+        // Bypass body logging entirely, including validation and failure responses.
+        if (context.Request.Path.StartsWithSegments("/api/settings/smtp", StringComparison.OrdinalIgnoreCase))
+        {
+            await _next(context);
+            return;
+        }
+
         // Let MVC apply the ZIP endpoint's request limit before anything reads the body.
         var isAttachmentsZipUpload = HttpMethods.IsPost(context.Request.Method) &&
             string.Equals(context.Request.Path.Value?.TrimEnd('/'), "/api/upload/attachments-zip", StringComparison.OrdinalIgnoreCase);

@@ -42,12 +42,6 @@ One Dokploy **Compose** service built from [docker-compose.yml](docker-compose.y
    BASE_URL=https://dev-api.ardh.co.in
    CORS_ORIGIN_1=https://<test frontend domain>
    CORS_ORIGIN_2=http://localhost:3000
-   MAIL_SMTP_HOST=smtp.hostinger.com
-   MAIL_SMTP_PORT=465
-   MAIL_SMTP_USE_SSL=true
-   MAIL_SMTP_USERNAME=
-   MAIL_SMTP_PASSWORD=
-   MAIL_FROM=
    ```
    The app sends real emails (OTPs, reminders) — use dummy addresses like `@example.com` in test data so nobody real gets mail.
 3. **Domains** tab: service `api`, host `dev-api.ardh.co.in`, path `/`, container port `8080`, HTTPS on, Let's Encrypt.
@@ -88,3 +82,5 @@ Creates an admin user and the default Settings row (the second password is the o
 Set `ARDH_PROJECT=<app-name>` if more than one ARDH stack runs on the same server.
 
 Never use Dokploy options that remove volumes, `docker compose down -v`, or `docker volume rm/prune` — on test, that only loses dummy data; on production it would destroy client data.
+
+SMTP is configured by an admin in Settings > Email (SMTP) after deployment; it is no longer read from environment variables. Keep `IDENTITY_KEY` stable to preserve access to the encrypted SMTP password.

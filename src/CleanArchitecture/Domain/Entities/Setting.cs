@@ -16,6 +16,13 @@ public class Setting
     public int BulkZipMaxSizeMb { get; set; } = BulkAttachmentLimits.DefaultZipSizeMb;
     public int BulkZipMaxFileSizeMb { get; set; } = BulkAttachmentLimits.DefaultFileSizeMb;
     public int BulkZipMaxFiles { get; set; } = BulkAttachmentLimits.DefaultFiles;
+    public string SmtpHost { get; set; } = string.Empty;
+    public int SmtpPort { get; set; } = 465;
+    public bool SmtpUseSsl { get; set; } = true;
+    public string SmtpUsername { get; set; } = string.Empty;
+    public string SmtpPasswordEncrypted { get; set; } = string.Empty;
+    public string SmtpFrom { get; set; } = string.Empty;
+    public string SmtpDisplayName { get; set; } = "Ardh Property Management";
     public Guid? UpdatedBy { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
