@@ -1,3 +1,4 @@
+using CleanArchitecture.Application.Common.ReferenceData;
 using CleanArchitecture.Application.Common.Utilities;
 using CleanArchitecture.Shared.Domain.Enums;
 using CleanArchitecture.Shared.Models.Expenses;
@@ -9,6 +10,24 @@ public class ExpenseRecordUpdateRequestValidation : AbstractValidator<ExpenseRec
 {
     public ExpenseRecordUpdateRequestValidation()
     {
+        RuleFor(x => x.ExpenseHead)
+            .Must(value => ReferenceLists.TryMatch(ReferenceLists.ExpenseHeadNames, value, out _))
+            .WithMessage(x => ReferenceLists.InvalidValue(x.ExpenseHead, "Expense Head", ReferenceLists.ExpenseHeadNames));
+
+        RuleFor(x => x.PaymentMethod)
+            .Must(value => ReferenceLists.TryMatch(ReferenceLists.ExpensePaymentMethods, value, out _))
+            .WithMessage(x => ReferenceLists.InvalidValue(x.PaymentMethod, "Payment Method", ReferenceLists.ExpensePaymentMethods));
+
+        RuleFor(x => x.SpecificItem)
+            .Must((request, item) => ReferenceLists.FindExpenseHead(request.ExpenseHead) is not { } head ||
+                ReferenceLists.TryMatch(head.Items, item, out _))
+            .WithMessage(x => ReferenceLists.InvalidValue(x.SpecificItem, $"Specific Item for '{ReferenceLists.FindExpenseHead(x.ExpenseHead)?.Head}'",
+                ReferenceLists.FindExpenseHead(x.ExpenseHead)?.Items ?? Array.Empty<string>()));
+
+        RuleFor(x => x.Category)
+            .Must((request, category) => ReferenceLists.FindExpenseHead(request.ExpenseHead)?.Category is not { } expected || category == expected)
+            .WithMessage(x => $"Category must be '{ReferenceLists.FindExpenseHead(x.ExpenseHead)?.Category}' for Expense Head '{ReferenceLists.FindExpenseHead(x.ExpenseHead)?.Head}'.");
+
         RuleFor(x => x.Category)
             .IsInEnum().WithMessage("A valid expense category is required. Valid values: Utility, Operational, Maintenance, Tax, Capital.");
 
@@ -91,6 +110,6 @@ public class ExpenseRecordUpdateRequestValidation : AbstractValidator<ExpenseRec
     private static bool IsWaterTankerItem(string? specificItem)
     {
         if (string.IsNullOrWhiteSpace(specificItem)) return false;
-        return specificItem.Trim().ToLowerInvariant().Contains("water tanker");
+        return ReferenceLists.TryMatch(new[] { "Water Tanker" }, specificItem, out _);
     }
 }

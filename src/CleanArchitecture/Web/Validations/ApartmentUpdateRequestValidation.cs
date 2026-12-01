@@ -1,3 +1,4 @@
+using CleanArchitecture.Application.Common.ReferenceData;
 using CleanArchitecture.Shared.Models.Apartment;
 using FluentValidation;
 
@@ -7,6 +8,10 @@ public class ApartmentUpdateRequestValidation : AbstractValidator<ApartmentUpdat
 {
     public ApartmentUpdateRequestValidation()
     {
+        RuleFor(x => x.ApartmentType)
+            .Must(value => ReferenceLists.TryMatch(ReferenceLists.ApartmentTypes, value, out _))
+            .WithMessage(x => ReferenceLists.InvalidValue(x.ApartmentType, "Apartment Type", ReferenceLists.ApartmentTypes));
+
         RuleFor(x => x.BuildingId)
             .NotEmpty().WithMessage("Building ID is required.");
 

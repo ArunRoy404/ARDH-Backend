@@ -1,3 +1,4 @@
+using CleanArchitecture.Application.Common.ReferenceData;
 using CleanArchitecture.Shared.Models.Maintenance;
 using FluentValidation;
 
@@ -7,6 +8,10 @@ public class MaintenanceRequestCreateRequestValidation : AbstractValidator<Maint
 {
     public MaintenanceRequestCreateRequestValidation()
     {
+        RuleFor(x => x.Category)
+            .Must(value => ReferenceLists.TryMatch(ReferenceLists.MaintenanceCategories, value, out _))
+            .WithMessage(x => ReferenceLists.InvalidValue(x.Category, "Maintenance Category", ReferenceLists.MaintenanceCategories));
+
         RuleFor(x => x.Title)
             .NotEmpty().WithMessage("Title is required.")
             .MaximumLength(255).WithMessage("Title must not exceed 255 characters.");

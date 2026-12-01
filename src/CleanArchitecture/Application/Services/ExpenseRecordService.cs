@@ -1,3 +1,4 @@
+using CleanArchitecture.Application.Common.ReferenceData;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -236,6 +237,11 @@ public class ExpenseRecordService(
 
     public async Task Create(ExpenseRecordCreateRequest request, CancellationToken cancellationToken)
     {
+        request.ExpenseHead = ReferenceLists.Canonical(ReferenceLists.ExpenseHeadNames, request.ExpenseHead);
+        request.PaymentMethod = ReferenceLists.Canonical(ReferenceLists.ExpensePaymentMethods, request.PaymentMethod);
+        request.SpecificItem = ReferenceLists.Canonical(
+            ReferenceLists.FindExpenseHead(request.ExpenseHead)?.Items ?? Array.Empty<string>(), request.SpecificItem);
+
         if (request.BuildingId.HasValue)
         {
             var buildingExists = await _unitOfWork.BuildingRepository.AnyAsync(x => x.Id == request.BuildingId.Value);
@@ -329,6 +335,11 @@ public class ExpenseRecordService(
 
     public async Task Update(Guid id, ExpenseRecordUpdateRequest request, CancellationToken cancellationToken)
     {
+        request.ExpenseHead = ReferenceLists.Canonical(ReferenceLists.ExpenseHeadNames, request.ExpenseHead);
+        request.PaymentMethod = ReferenceLists.Canonical(ReferenceLists.ExpensePaymentMethods, request.PaymentMethod);
+        request.SpecificItem = ReferenceLists.Canonical(
+            ReferenceLists.FindExpenseHead(request.ExpenseHead)?.Items ?? Array.Empty<string>(), request.SpecificItem);
+
         var record = await _unitOfWork.ExpenseRecordRepository.FirstOrDefaultAsync(x => x.Id == id)
             ?? throw ExpenseRecordException.NotFoundException($"Expense record with ID '{id}' was not found.");
 
