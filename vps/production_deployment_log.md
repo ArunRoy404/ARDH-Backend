@@ -46,10 +46,18 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 
 ## Entries (newest first)
 
-### 2026-12-01 (UTC) — Move production to Dokploy (VPS wiped and reinstalled) — **IN PROGRESS**
+### 2026-12-01 (UTC) — Move production to Dokploy (VPS wiped and reinstalled) — **DONE (developer checks + SMTP entry pending)**
 - **Backup used:** `ardh-backup-2026-12-01-1430.tar.gz` (sha256 `c58009140aea57a92b612fde3a65f4317120235495044f7890f6dde522e2ea03`), restore proven on the test Dokploy server the same day. Copies on the developer PC and in the cloud. The developer confirmed the 14:30 backup is final: the client knew about the work and no one used the app afterwards. Automatic jobs (recurring maintenance and notifications) may have added entries after 14:30; they are not in the backup.
 - **Code to deploy:** backend `main` @ `95e29a4`, frontend `main` @ `aab4c75` (both identical to `roy`: Batches A–G). New migration on first start: `20261201154131_AddSmtpSettings` (7 `AddColumn` on `settings`, approved), already run on the restored copy on the test server.
 - **Reinstall:** Hostinger OS change to the "Ubuntu 24.04 with Dokploy" template on `srv1903336` (IP `200.234.37.191`). Hostinger's own server snapshot (2026-11-29) is kept by Hostinger as an extra fallback.
+- **Dokploy:** v0.31.7, panel at `https://dokploy.ardh.co.in` (DNS A record added; `dev` and `dev-api` A records removed). **Daily Docker Cleanup switched off** (it prunes stopped containers). Traefik `readTimeout: 600s` on `web` and `websecure` (bulk-upload zips). GitHub App `Dokploy-Techreion`, access limited to `ARDH-Backend` and `ardh-frontend`.
+- **Backend:** compose service `ardh-backend-skaei8`, repo `ARDH-Backend` `main`, `./docker-compose.yml`, **Autodeploy off**. Env: `MSSQL_SA_PASSWORD` and `IDENTITY_KEY` reused from the backup `.env`, plus `BASE_URL`, `CORS_ORIGIN_1/2`; no `MAIL_*` or `ADMIN_PANEL_PASSWORD`. Domain `api.ardh.co.in` → `api:8080`, Let's Encrypt. Volumes: `ardh-backend-skaei8_{mssql-data,api-uploads,api-documents,api-bulk-uploads}`.
+- **First deploy:** empty `ArdhDb`, 34 migrations, 0 users. A reboot was done (Ubuntu asked for one) while the database was still empty; all containers came back by themselves.
+- **Restore:** `deploy/dokploy/restore-db.sh` (backup valid, restored; on restart the API applied `20261201154131_AddSmtpSettings` only). Checked: 34 migrations, 4 users, income 413 / expenses 406 / maintenance 175 / tenants 19 / apartments 19 (active), settings row intact with empty SMTP. `restore-files.sh`: 49 / 74 / 56 (container counts equal). Public check: two income PDFs and the building image return 200 from `api.ardh.co.in`.
+- **Frontend:** application `ardh-frontend-nbyohf`, repo `ardh-frontend` `main`, Dockerfile build (context `.`), build arg `VITE_API_BASE_URL=https://api.ardh.co.in`, **Autodeploy off**. Domains `ardh.co.in` and `www.ardh.co.in` → port 80, Let's Encrypt. Live bundle confirmed to call `https://api.ardh.co.in`.
+- **Checks:** `ardh.co.in`, `www.ardh.co.in`, `api.ardh.co.in/healthz` (Healthy), `dokploy.ardh.co.in`: all 200 with valid certificates.
+- **Pending:** developer login and screen checks; admin enters SMTP in Settings → Email (SMTP) (values in the backup `.env`); tell the client. After the move: nightly backup job + off-server copy, firewall (close port 3000 now that the panel has a domain), rewrite `DEPLOYMENT_SAFETY.md` for Dokploy, S-01/S-02 fixes.
+- **Manual DB changes:** none (restore only).
 
 ### 2026-12-01 14:30 (UTC) — Full backup before the Dokploy move (no deploy) — **DONE**
 - **Why:** first step of moving production to Dokploy (back up → test the backup on the test Dokploy server → set up the VPS again). Nothing was deployed or changed on the server.
