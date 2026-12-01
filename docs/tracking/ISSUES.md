@@ -253,7 +253,7 @@ Current state contradicts that history:
 5. **The download templates' sample rows break the lists:** expenses sample = head "Electricity" / item "Monthly bill" (neither exists). Plus the sample building "Grand Plaza Towers" and similar.
 
 **Notes**
-- Video vs code: Gemini read the dropdown as "Electricity / Electricity Bill / Direct Water Bill". The code (on `roy` and on prod `main`) has "Electrical Bill / Sweet Water Bill", so that part of the transcript is probably a misread of a blurry phone video. The item name "Online Water Tankers" may also be misread. The developer is checking.
+- Video vs code: Gemini read the dropdown as "Electricity / Electricity Bill / Direct Water Bill". The code (on `roy` and on prod `main`) has "Electrical Bill / Sweet Water Bill", so that part of the transcript was a misread of a blurry phone video. **Confirmed by the developer (2026-12-01, local screenshots):** the Add form lists exactly the 30 heads in the code; several contain "Water" (Sweet Water Bill, Supplemental Water Supply, Bore Water to Sump Motor, ...) but none is plain "Water". So the record's "Water" head can only have come from bulk upload.
 - Edit form showing "Water" is expected: the edit form adds the record's saved value to the dropdown so it isn't blank.
 - Existing bad records in production are **not** changed by us (hard rule). The client corrects them in the app; the reply will say so.
 
