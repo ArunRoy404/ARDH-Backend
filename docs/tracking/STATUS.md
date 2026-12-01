@@ -84,7 +84,7 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 > 3. Close port 3000 in the firewall (the panel has a domain now).
 > 4. **S-01 / S-02** (secrets in the API log).
 > 5. Keep the backups (PC, cloud, Hostinger snapshot) until the client confirms everything works.
-> 6. Old-VPS files to remove (needs the developer's OK): `deploy/backup-db.sh`, `deploy/restore-db.sh`, `deploy/nginx-ardh-api.conf.example`, `vps/ardh-vps-current-state.md`, `vps/coolify*.md`.
+> 6. ~~Old-VPS files~~ removed 2026-12-02 (developer approved): `deploy/backup-db.sh`, `deploy/restore-db.sh`, `deploy/nginx-ardh-api.conf.example`, `vps/ardh-vps-current-state.md`, `vps/coolify*.md` (still in git history).
 
 - [x] Run the P-05 / P-03 diagnostics on prod (read-only, 3 rounds) and record results in ISSUES.md.
 - [x] **Client replies** for P-01…P-05 sent ([CLIENT_REPLIES.txt](CLIENT_REPLIES.txt)); client responded that everything looks good (by 2026-11-30).
