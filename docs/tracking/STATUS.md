@@ -11,7 +11,7 @@ Details of each issue (root cause, evidence, agreed solution) live in [ISSUES.md
 Implementation specs (handed to Codex) will live in [specs/](specs/).
 Production deployments are logged in [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md).
 
-_Last updated: 2026-12-01 — **cleanup + fix-later Batches A–D done on `roy` (not deployed)**; **all 4 batches released to production on 2026-11-26 (UTC); client confirmed everything looks good**; see [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
+_Last updated: 2026-12-01 — **Production moved to Dokploy** (VPS reinstalled; `main` with Batches A–G deployed; data and files restored and verified table by table). The client enters SMTP in Settings → Email (SMTP). Details: [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
 
 ---
 

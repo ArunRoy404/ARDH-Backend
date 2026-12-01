@@ -46,7 +46,7 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 
 ## Entries (newest first)
 
-### 2026-12-01 (UTC) — Move production to Dokploy (VPS wiped and reinstalled) — **DONE (developer checks + SMTP entry pending)**
+### 2026-12-01 (UTC) — Move production to Dokploy (VPS wiped and reinstalled) — **DONE (all 23 tables verified identical to the backup except the expected +1 migration row; client to enter SMTP)**
 - **Backup used:** `ardh-backup-2026-12-01-1430.tar.gz` (sha256 `c58009140aea57a92b612fde3a65f4317120235495044f7890f6dde522e2ea03`), restore proven on the test Dokploy server the same day. Copies on the developer PC and in the cloud. The developer confirmed the 14:30 backup is final: the client knew about the work and no one used the app afterwards. Automatic jobs (recurring maintenance and notifications) may have added entries after 14:30; they are not in the backup.
 - **Code to deploy:** backend `main` @ `95e29a4`, frontend `main` @ `aab4c75` (both identical to `roy`: Batches A–G). New migration on first start: `20261201154131_AddSmtpSettings` (7 `AddColumn` on `settings`, approved), already run on the restored copy on the test server.
 - **Reinstall:** Hostinger OS change to the "Ubuntu 24.04 with Dokploy" template on `srv1903336` (IP `200.234.37.191`). Hostinger's own server snapshot (2026-11-29) is kept by Hostinger as an extra fallback.
