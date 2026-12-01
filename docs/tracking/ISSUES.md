@@ -212,3 +212,54 @@ Current state contradicts that history:
 **Fix (agreed direction)**
 1. **Code:** add named volumes for `/app/document` and `/app/bulk-upload` in `docker-compose.yml` (in the Batch 4 backend spec).
 2. **Release procedure:** copy `/app/document`, `/app/bulk-upload` (and `/app/image` as a safety copy) **out of the old container before** recreating it, then **copy them into the new volumes after**, and verify file counts + a sample attachment URL. This is a file backup/restore — no database data is touched. (Steps in PLAN.md → Release procedure.)
+
+---
+
+## R2-03/04 — Bulk upload accepts values that are not in the app's lists (CRITICAL)
+
+**Reported:** client video (2026-12-01). An expense created by bulk upload has Expense Head "Water", which is not in the Add form's list. The client wants every bulk upload to check list values before saving, so reports stay clean. They also say "all the other lists" in bulk upload have the same problem. Video transcribed with Gemini; the developer is checking the transcript against the video.
+
+**Analyzed:** 2026-12-01, against the code on `roy` (backend `BulkUploadService.cs`, frontend option lists). Code only; nothing tested on prod.
+
+**How bulk upload works today (confirmed)**
+- Each row is checked on its own. A bad row fails and the other rows still go in. The processed XLSX (download from the upload history) adds `status` and `error` columns to every row (`ProcessAsync`, lines 250-278). The fix keeps this behavior: a list error fails only that row and shows a clear message in the report.
+- A missing required **column** fails the whole file (unchanged).
+
+**Root causes**
+1. **Fields the screens pick from a fixed list are free text in bulk upload.** The backend has no list. The lists exist only in the frontend, and bulk upload checks only that the cell isn't empty:
+
+   | Module | Field | Screen list (frontend) | Bulk upload today |
+   |---|---|---|---|
+   | Expenses | ExpenseHead | 30 heads (`AddNewExpensesRecordForm.jsx` `EXPENSE_HEAD_DATA`) | any text |
+   | Expenses | SpecificItem | items belonging to the chosen head | any text, not matched to the head |
+   | Expenses | Category | auto-set from the head (except "Other") | any valid category, can contradict the head; **blank → "Utility"** silently |
+   | Expenses | PaymentMethod | Cash, BankTransfer, UPI, Cheque, Card, Online (form calls these "presets") | any text |
+   | Apartments | ApartmentType | 1 BHK, 2 BHK, 3 BHK, 4 BHK, Penthouse, Studio (`apartmentOptions.js`) | any text. **Local DB proof: all 18 apartments are `1BHK`/`2BHK` (no space)** |
+   | Maintenance | Category | 14 values (`maintenanceOptions.js`) | any text |
+   | Equipment | Type | 14 values (`equipmentOptions.js`) | any text |
+   | Equipment | Status | Operational, UnderMaintenance, OutOfService, Decommissioned | any text |
+
+2. **Bulk upload skips the API's validation rules completely.** FluentValidation runs only on HTTP requests (MVC auto-validation). Bulk upload calls `*Service.Create` directly, so none of the `Web/Validations/*CreateRequestValidation` rules run. Examples it lets through:
+   - Expenses: amount 0 or negative; **future expense date**; blank Nature / Entity / Status; water-tanker rows without tanker number, driver, time or litres.
+   - Income: amount 0 or negative; blank IncomeEntity / IncomeType / PaymentMethod / Status / PaymentDate.
+   - Maintenance: blank Priority / Status / ScheduledDate; recurrence without StartDate.
+   - Tenants and owners: invalid email; text longer than the limits (fails later as an unreadable database error).
+   - Apartments: negative floor, rent or charges; area 0.
+
+3. **Fixed-list (enum) cells accept numbers.** `GetEnum` uses `Enum.TryParse`, which accepts any number (`"7"`, `"99"`) and comma lists (`"Paid,Draft"`). A typo like `99` in Status is saved as an invalid value. This affects every enum column in every module (Status, Nature, Entity, IncomeType, PaymentMethod, Priority, IdType, RecurrenceFrequency and others).
+
+4. **Silent defaults hide mistakes.** If the cell is blank, these get a default with no warning: expense Category → Utility, tenant/owner IdType → Aadhar, owner Status → Active, tenant MoveInDate/LeaseStartDate → today, equipment InstallDate → today.
+
+5. **The download templates' sample rows break the lists:** expenses sample = head "Electricity" / item "Monthly bill" (neither exists). Plus the sample building "Grand Plaza Towers" and similar.
+
+**Notes**
+- Video vs code: Gemini read the dropdown as "Electricity / Electricity Bill / Direct Water Bill". The code (on `roy` and on prod `main`) has "Electrical Bill / Sweet Water Bill", so that part of the transcript is probably a misread of a blurry phone video. The item name "Online Water Tankers" may also be misread. The developer is checking.
+- Edit form showing "Water" is expected: the edit form adds the record's saved value to the dropdown so it isn't blank.
+- Existing bad records in production are **not** changed by us (hard rule). The client corrects them in the app; the reply will say so.
+
+**Direction (to design as Batch F)**
+- One backend source of truth for the lists (expense heads with their items and category, apartment types, maintenance categories, equipment types and statuses, expense payment methods), used by bulk upload, by the create/update API, and served to the frontend so the screens and the backend can't drift apart.
+- Bulk upload runs the same validators as the API for each row; failures go into that row's error column.
+- Enum cells: accept names only (case-insensitive), reject numbers and combinations.
+- Remove the silent defaults for required fields, or report them clearly.
+- Fix the template sample rows, and optionally add a "Valid values" sheet to each template.
