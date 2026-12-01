@@ -32,11 +32,12 @@ public class SmtpSettingsService(IUnitOfWork unitOfWork, ICurrentUser currentUse
     {
         var setting = await GetSetting();
         VerifyAdminPassword(request.AdminPassword, setting);
-        setting.SmtpHost = request.Host;
+        // Empty values are allowed (fields can be filled one at a time); columns are NOT NULL.
+        setting.SmtpHost = request.Host ?? string.Empty;
         setting.SmtpPort = request.Port;
         setting.SmtpUseSsl = request.UseSsl;
-        setting.SmtpUsername = request.Username;
-        setting.SmtpFrom = request.From;
+        setting.SmtpUsername = request.Username ?? string.Empty;
+        setting.SmtpFrom = request.From ?? string.Empty;
         setting.SmtpDisplayName = request.DisplayName ?? string.Empty;
         if (request.Password != null) setting.SmtpPasswordEncrypted = protector.Encrypt(request.Password);
         var userId = currentUser.GetCurrentUserId();
