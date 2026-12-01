@@ -1,8 +1,8 @@
 # ARDH backend on Dokploy — test deployment
 
-How to run the backend (API + SQL Server) on a **separate test Dokploy server with dummy data**. Production is **not** on Dokploy yet; nothing here touches it. Everything required before production moves is in [DOKPLOY_PROD_CHECKLIST.md](DOKPLOY_PROD_CHECKLIST.md).
+How to run the backend (API + SQL Server) on a **separate test Dokploy server**. Production also runs on Dokploy (since 2026-12-01); its layout and rules are in [DEPLOYMENT_SAFETY.md](DEPLOYMENT_SAFETY.md). The scripts below are the same ones production uses.
 
-> Never deploy this branch's `docker-compose.yml` to the current production VPS — it no longer publishes `127.0.0.1:8080` for Nginx, so the API would go offline.
+> The current test server (`srv2026468`, `api.ardh.techreion.com`) holds a **copy of production data** from 2026-12-01: keep its SMTP unset (the client's admins would get reminder emails from it).
 
 ## What runs
 

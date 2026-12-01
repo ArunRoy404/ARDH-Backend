@@ -1,5 +1,7 @@
 # Moving production to Dokploy — checklist
 
+> **Done 2026-12-01.** Production now runs on Dokploy; how it was done and verified is in [vps/production_deployment_log.md](vps/production_deployment_log.md), and the current rules are in [DEPLOYMENT_SAFETY.md](DEPLOYMENT_SAFETY.md). This checklist is kept as a record. Still open from Phase F: nightly backup job + off-server copy.
+
 Everything that must be done, in order, before and during the move of the live backend (`api.ardh.co.in`) from the current VPS to Dokploy. **Nothing here has been done yet.** Do not start until the developer says so. The rules in [DEPLOYMENT_SAFETY.md](DEPLOYMENT_SAFETY.md) apply throughout.
 
 The plan: back up the old server → wipe the KVM and reinstall Ubuntu → install Dokploy → deploy → restore the database and uploaded files.

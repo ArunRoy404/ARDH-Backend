@@ -78,11 +78,13 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 
 ## Open items / pending actions
 
-> **2026-12-01:** All fix-later batches (A–D) done and pushed to `roy`; nothing deployed. **2026-11-30:** Client replies sent; client confirmed on the live site that everything looks good. Backend `roy` pushed. Remaining:
-> 1. Keep backups `/root/backups/2026-11-26-2134/`, `/root/backups/2026-11-26-2255/` (VPS) and `C:\Users\ROY\Desktop\works\ardh-prod-backups\` (PC) **until the client says otherwise**.
-> 2. Set up a read-only GitHub deploy key on the VPS before the next release (DEPLOYMENT_SAFETY.md §3.6).
-> 3. ~~Cleanup phase~~ — **done 2026-12-01**: file cleanup + fix-later Batches A–D reviewed and pushed to `roy` (not deployed). Next release (when the developer decides): merge `roy` → `main`, backups, **frontend first**, then backend.
-> 4. Dokploy: deploy to a separate test Dokploy (see change log 2026-11-30).
+> **2026-12-02:** Production runs on Dokploy (moved 2026-12-01; Batches A–G live; data verified table by table). `DEPLOYMENT_SAFETY.md`, `AGENTS.md` (both repos) and the frontend `docs/DEPLOY.md` rewritten for Dokploy. Remaining:
+> 1. Client enters SMTP in Settings → Email (SMTP) (developer is sending them a message).
+> 2. **Nightly backups** (cron for `deploy/dokploy/backup.sh` + off-server copy). Until then, back up by hand before every deploy.
+> 3. Close port 3000 in the firewall (the panel has a domain now).
+> 4. **S-01 / S-02** (secrets in the API log).
+> 5. Keep the backups (PC, cloud, Hostinger snapshot) until the client confirms everything works.
+> 6. Old-VPS files to remove (needs the developer's OK): `deploy/backup-db.sh`, `deploy/restore-db.sh`, `deploy/nginx-ardh-api.conf.example`, `vps/ardh-vps-current-state.md`, `vps/coolify*.md`.
 
 - [x] Run the P-05 / P-03 diagnostics on prod (read-only, 3 rounds) and record results in ISSUES.md.
 - [x] **Client replies** for P-01…P-05 sent ([CLIENT_REPLIES.txt](CLIENT_REPLIES.txt)); client responded that everything looks good (by 2026-11-30).
@@ -104,7 +106,7 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [x] **Combined release — DONE 2026-11-26 (UTC):** DB backup + verify, files backup + counts, frontend + Nginx config backups, off-server copy (checksums match), Nginx zip-route block, backend deploy + R-01 file copy-in, frontend deploy, checks — [deployment log](../../vps/production_deployment_log.md).
 - [x] **Client staff confirmed on the live site** (by 2026-11-30) (developer has no prod login): page memory, occupancy flat filter + received columns, bulk delete (try Cancel first), Settings → Bulk upload attachments, zip picker in Bulk Upload, old attachments open.
 - [ ] **Keep the release backups** (`/root/backups/2026-11-26-2134/` and `/root/backups/2026-11-26-2255/` on the VPS, `C:\Users\ROY\Desktop\works\ardh-prod-backups\` on the PC) until the client says otherwise.
-- [ ] **Set up a read-only GitHub deploy key on the VPS** before the next release (repo is private; it was made public briefly for this release's pull) — see `DEPLOYMENT_SAFETY.md` §3.6.
+- [x] ~~**Set up a read-only GitHub deploy key on the VPS**~~ — not needed: Dokploy reads the private repos through its GitHub App (access limited to the two ARDH repos) (repo is private; it was made public briefly for this release's pull) — see `DEPLOYMENT_SAFETY.md` §3.6.
 - [x] Batch 4 frontend fix-up `19282cf` (Bulk Upload dialog design in dark/light) — review PASSED.
 - [x] Batch 4 frontend fix-up 2 `14ebfce` (zip card: click anywhere, hover, drag-and-drop) — review PASSED (11/11 + suite).
 - [x] Follow-up frontend-only deploy of both fix-ups — DONE 2026-11-26 22:55 UTC (`14ebfce`; site backup `/root/backups/2026-11-26-2255/`).
@@ -115,7 +117,7 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 
 All items below are finished, reviewed and pushed to `roy` in both repos. Nothing from this round is in production yet.
 
-**Next release checklist (when the developer decides):** developer merges `roy` → `main` in both repos → full backups per `DEPLOYMENT_SAFETY.md` → deploy **frontend first** (Batch B: new frontend sends the password header, which the current backend already reads) → then backend (no migration in this round; AutoMapper removed, so the image restore must succeed) → developer/client screen checks (list below) → log in the deployment log.
+**Next release checklist:** superseded. Batches A–G were deployed with the Dokploy move on 2026-12-01; future releases follow `DEPLOYMENT_SAFETY.md` §3.
 
 **Screens to check after release (developer/client):** occupancy loading placeholder (10 columns); Bulk Upload buttons in dark mode + "1 file"; owner details search; delete with right/wrong admin password; My Profile + change picture; logout tooltip + dialog; dashboard / building / maintenance stat cards.
 
