@@ -1,3 +1,4 @@
+using CleanArchitecture.Application.Common.ReferenceData;
 using CleanArchitecture.Shared.Models.Equipment;
 using FluentValidation;
 
@@ -7,6 +8,14 @@ public class EquipmentUpdateRequestValidation : AbstractValidator<EquipmentUpdat
 {
     public EquipmentUpdateRequestValidation()
     {
+        RuleFor(x => x.Type)
+            .Must(value => ReferenceLists.TryMatch(ReferenceLists.EquipmentTypes, value, out _))
+            .WithMessage(x => ReferenceLists.InvalidValue(x.Type, "Equipment Type", ReferenceLists.EquipmentTypes));
+
+        RuleFor(x => x.Status)
+            .Must(value => ReferenceLists.TryMatch(ReferenceLists.EquipmentStatuses, value, out _))
+            .WithMessage(x => ReferenceLists.InvalidValue(x.Status, "Equipment Status", ReferenceLists.EquipmentStatuses));
+
         RuleFor(x => x.BuildingId)
             .NotEmpty().WithMessage("Building ID is required.");
 

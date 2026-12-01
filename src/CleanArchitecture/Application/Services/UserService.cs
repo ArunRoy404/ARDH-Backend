@@ -261,7 +261,7 @@ public class UserService(
             throw UserException.BadRequestException("You cannot delete your own account.");
         }
 
-        var user = await _unitOfWork.UserRepository.FirstOrDefaultAsync(x => x.Id == userId)
+        var user = await _unitOfWork.UserRepository.FirstOrDefaultAsync(x => x.Id == userId && !x.IsDeleted)
             ?? throw UserException.BadRequestException("The specified user does not exist.");
 
         user.IsActive = false;

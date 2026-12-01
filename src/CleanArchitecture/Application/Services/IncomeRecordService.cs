@@ -38,36 +38,13 @@ public class IncomeRecordService(
         Guid? apartmentId,
         DateTime? startDate,
         DateTime? endDate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? ownerId = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var records = await _unitOfWork.IncomeRecordRepository.GetAllAsync(x =>
-            (!incomeType.HasValue || x.IncomeType == incomeType.Value) &&
-            (!status.HasValue || x.Status == status.Value) &&
-            (!buildingId.HasValue || x.BuildingId == buildingId.Value) &&
-            (!apartmentId.HasValue || x.ApartmentId == apartmentId.Value) &&
-            (!startDate.HasValue || x.PaymentDate >= startDate.Value) &&
-            (!endDate.HasValue || x.PaymentDate <= endDate.Value));
-
-        var query = records.AsQueryable();
-
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var searchLower = search.Trim().ToLower();
-            var allBuildings = await _unitOfWork.BuildingRepository.GetAllAsync();
-            var allApartments = await _unitOfWork.ApartmentRepository.GetAllAsync();
-            var bMap = allBuildings.ToDictionary(b => b.Id, b => b.BuildingName);
-            var aMap = allApartments.ToDictionary(a => a.Id, a => a.FlatNumber);
-
-            query = query.Where(x =>
-                (x.Notes != null && x.Notes.ToLower().Contains(searchLower)) ||
-                (x.TransactionReference != null && x.TransactionReference.ToLower().Contains(searchLower)) ||
-                (x.BuildingId.HasValue && bMap.ContainsKey(x.BuildingId.Value) && bMap[x.BuildingId.Value].ToLower().Contains(searchLower)) ||
-                (x.ApartmentId.HasValue && aMap.ContainsKey(x.ApartmentId.Value) && aMap[x.ApartmentId.Value].ToLower().Contains(searchLower))
-            );
-        }
+        var query = await GetFilteredRecords(search, incomeType, status, buildingId, apartmentId, ownerId, startDate, endDate);
 
         var totalItems = query.Count();
         var pageEntities = query
@@ -112,6 +89,56 @@ public class IncomeRecordService(
         }).ToList();
 
         return new PaginatedList<IncomeRecordViewModel>(items, totalItems, page, pageSize);
+    }
+
+    private async Task<IQueryable<IncomeRecord>> GetFilteredRecords(
+        string? search,
+        IncomeType? incomeType,
+        IncomeStatus? status,
+        Guid? buildingId,
+        Guid? apartmentId,
+        Guid? ownerId,
+        DateTime? startDate,
+        DateTime? endDate)
+    {
+        var ownerApartmentIds = new List<Guid>();
+        if (ownerId.HasValue)
+        {
+            var ownerApartments = await _unitOfWork.ApartmentRepository.GetAllAsync(a => a.OwnerId == ownerId.Value);
+            ownerApartmentIds = ownerApartments.Select(a => a.Id).ToList();
+        }
+
+        var startDay = startDate?.Date;
+        var endDayExclusive = endDate?.Date.AddDays(1);
+
+        var records = await _unitOfWork.IncomeRecordRepository.GetAllAsync(x =>
+            (!incomeType.HasValue || x.IncomeType == incomeType.Value) &&
+            (!status.HasValue || x.Status == status.Value) &&
+            (!buildingId.HasValue || x.BuildingId == buildingId.Value) &&
+            (!apartmentId.HasValue || x.ApartmentId == apartmentId.Value) &&
+            (!ownerId.HasValue || (x.ApartmentId.HasValue && ownerApartmentIds.Contains(x.ApartmentId.Value))) &&
+            (!startDay.HasValue || x.PaymentDate >= startDay.Value) &&
+            (!endDayExclusive.HasValue || x.PaymentDate < endDayExclusive.Value));
+
+        var query = records.AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var searchLower = search.Trim().ToLower();
+            var allBuildings = await _unitOfWork.BuildingRepository.GetAllAsync();
+            var allApartments = await _unitOfWork.ApartmentRepository.GetAllAsync();
+            var bMap = allBuildings.ToDictionary(b => b.Id, b => b.BuildingName);
+            var aMap = allApartments.ToDictionary(a => a.Id, a => a.FlatNumber);
+
+            query = query.Where(x =>
+                (x.Notes != null && x.Notes.ToLower().Contains(searchLower)) ||
+                (x.TransactionReference != null && x.TransactionReference.ToLower().Contains(searchLower)) ||
+                (x.BuildingId.HasValue && bMap.ContainsKey(x.BuildingId.Value) && bMap[x.BuildingId.Value].ToLower().Contains(searchLower)) ||
+                (x.ApartmentId.HasValue && aMap.ContainsKey(x.ApartmentId.Value) && aMap[x.ApartmentId.Value].ToLower().Contains(searchLower))
+            );
+        }
+
+        return query;
     }
 
     public async Task<IncomeRecordViewModel> GetById(Guid id, CancellationToken cancellationToken)
@@ -390,7 +417,7 @@ public class IncomeRecordService(
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var record = await _unitOfWork.IncomeRecordRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var record = await _unitOfWork.IncomeRecordRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw IncomeRecordException.NotFoundException($"Income record with ID '{id}' was not found.");
 
         await SoftDeleteAsync(record, cancellationToken);
@@ -626,52 +653,16 @@ public class IncomeRecordService(
         Guid? buildingId,
         DateTime? startDate,
         DateTime? endDate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? apartmentId = null,
+        Guid? ownerId = null)
     {
-        var records = await _unitOfWork.IncomeRecordRepository.GetAllAsync();
+        var query = await GetFilteredRecords(search, incomeType, status, buildingId, apartmentId, ownerId, startDate, endDate);
         var buildings = await _unitOfWork.BuildingRepository.GetAllAsync();
         var apartments = await _unitOfWork.ApartmentRepository.GetAllAsync();
 
         var buildingMap = buildings.ToDictionary(b => b.Id, b => b.BuildingName);
         var apartmentMap = apartments.ToDictionary(a => a.Id, a => a.FlatNumber);
-
-        var query = records.AsQueryable();
-
-        if (incomeType.HasValue)
-        {
-            query = query.Where(x => x.IncomeType == incomeType.Value);
-        }
-
-        if (status.HasValue)
-        {
-            query = query.Where(x => x.Status == status.Value);
-        }
-
-        if (buildingId.HasValue)
-        {
-            query = query.Where(x => x.BuildingId == buildingId.Value);
-        }
-
-        if (startDate.HasValue)
-        {
-            query = query.Where(x => x.PaymentDate >= startDate.Value);
-        }
-
-        if (endDate.HasValue)
-        {
-            query = query.Where(x => x.PaymentDate <= endDate.Value);
-        }
-
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var searchLower = search.Trim().ToLower();
-            query = query.Where(x =>
-                (x.Notes != null && x.Notes.ToLower().Contains(searchLower)) ||
-                (x.TransactionReference != null && x.TransactionReference.ToLower().Contains(searchLower)) ||
-                (x.BuildingId.HasValue && buildingMap.ContainsKey(x.BuildingId.Value) && buildingMap[x.BuildingId.Value].ToLower().Contains(searchLower)) ||
-                (x.ApartmentId.HasValue && apartmentMap.ContainsKey(x.ApartmentId.Value) && apartmentMap[x.ApartmentId.Value].ToLower().Contains(searchLower))
-            );
-        }
 
         var list = query.OrderByDescending(x => x.PaymentDate).ToList();
 

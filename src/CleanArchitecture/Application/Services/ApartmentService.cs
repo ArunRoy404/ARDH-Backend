@@ -1,3 +1,4 @@
+using CleanArchitecture.Application.Common.ReferenceData;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -284,6 +285,8 @@ public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, 
 
     public async Task Create(ApartmentCreateRequest request, CancellationToken cancellationToken)
     {
+        request.ApartmentType = ReferenceLists.Canonical(ReferenceLists.ApartmentTypes, request.ApartmentType);
+
         // Validate Building existence
         var buildingExists = await _unitOfWork.BuildingRepository.AnyAsync(x => x.Id == request.BuildingId);
         if (!buildingExists)
@@ -385,6 +388,8 @@ public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, 
 
     public async Task Update(Guid id, ApartmentUpdateRequest request, CancellationToken cancellationToken)
     {
+        request.ApartmentType = ReferenceLists.Canonical(ReferenceLists.ApartmentTypes, request.ApartmentType);
+
         var apartment = await _unitOfWork.ApartmentRepository.FirstOrDefaultAsync(x => x.Id == id)
             ?? throw ApartmentException.NotFoundException("The specified apartment does not exist.");
 
@@ -461,7 +466,7 @@ public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, 
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var apartment = await _unitOfWork.ApartmentRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var apartment = await _unitOfWork.ApartmentRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw ApartmentException.NotFoundException("The specified apartment does not exist.");
 
         apartment.IsDeleted = true;

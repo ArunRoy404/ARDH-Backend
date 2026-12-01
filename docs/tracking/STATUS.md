@@ -11,7 +11,7 @@ Details of each issue (root cause, evidence, agreed solution) live in [ISSUES.md
 Implementation specs (handed to Codex) will live in [specs/](specs/).
 Production deployments are logged in [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md).
 
-_Last updated: 2026-11-27 — **all 4 batches released to production on 2026-11-26 (UTC)**; see [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
+_Last updated: 2026-12-01 — **cleanup + fix-later Batches A–D done on `roy` (not deployed)**; **all 4 batches released to production on 2026-11-26 (UTC); client confirmed everything looks good**; see [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
 
 ---
 
@@ -28,9 +28,13 @@ Production steps for every release: **back up the prod DB first**, then deploy, 
 
 **HARD RULE — never touch production data.** Our work on prod is limited to: deploying reviewed code, taking DB backups, restoring a backup only if a deployment fails, and read-only diagnostics (SELECT only). No edits, inserts, deletes or "data repairs" — not even to correct a record on the client's behalf. If an issue needs a code fix, we fix the code; if not, we explain to the client what happened and they correct their own data in the app.
 
+**Git rules (2026-11-30):** both repos — commit and push **only on `roy`**, never `main` (the developer merges; a push to frontend `main` redeploys production). **Codex never commits or pushes**; it leaves changes uncommitted, Claude reviews, then Claude commits and pushes `roy`.
+
+**Testing rule (2026-11-30):** no browser / visual / screenshot testing by AI agents (token cost). Claude does a careful code-level review plus build/lint and lists the screens to check; the developer or client does the visual checks.
+
 **Order rule:** fastest/easiest fixes first, so the client sees results early (see "Work order" below).
 
-**Client replies:** every time an issue is resolved, a short **non-technical** reply for the client is written in [CLIENT_REPLIES.txt](CLIENT_REPLIES.txt) — plain language, what changed and how to use it, no code or jargon.
+**Client replies:** round 2 replies are kept in [CLIENT_REPLIES_ROUND2.txt](CLIENT_REPLIES_ROUND2.txt), updated as each issue progresses. Every time an issue is resolved, a short **non-technical** reply for the client is written in [CLIENT_REPLIES.txt](CLIENT_REPLIES.txt) — plain language, what changed and how to use it, no code or jargon.
 
 ---
 
@@ -40,12 +44,21 @@ Statuses: `Open` → `Analyzed` → `Designed` → `Building` → `In review` �
 
 | ID | Issue | Repo(s) | Status | Next step |
 |---|---|---|---|---|
-| P-01 | List resets to page 1 after "View Details" | Frontend | **Deployed 2026-11-26** (`2c7c605`) — [review](reports/BATCH-1-frontend-review.md) | Send client reply (CLIENT_REPLIES.txt) |
-| P-02 | Bulk delete with a single password | Backend + Frontend | **Deployed 2026-11-26** (backend `fc5034c`, `4695341`; frontend `ce47b10`, fix-up `f621621`) — [backend review](reports/BATCH-3-backend-review.md), [frontend review](reports/BATCH-3-frontend-review.md) | Send client reply |
-| P-03 | Excel bulk-upload attachments (zip upload + configurable limits) | Backend + Frontend + Nginx | **Deployed 2026-11-26** (backend `c45c36f`, `6783fb0`, `3f5bffb`, `becb793`, `e399c28`, `bbdd0be`; frontend `e615e36`, `cc46078`; Nginx zip-route block on both sites) — [backend review](reports/BATCH-4-backend-review.md), [frontend review](reports/BATCH-4-frontend-review.md) | Send client reply |
-| P-04 | Occupancy report: flat filter + received income | Backend + Frontend | **Deployed 2026-11-26** (backend `412003e`, `dd84ddd`; frontend `b54fe80`) — [backend review](reports/BATCH-2-backend-review.md), [frontend review](reports/BATCH-2-frontend-review.md) | Send client reply |
-| P-05 | Flat not offered for new tenant after move-out (flat 502) | Backend | **Not a system fault** (records hand-edited by client staff). Preventive occupancy fix + permanent-delete audit trail **deployed 2026-11-26** (`2382ade`, `889f4f7`) | Send client reply |
+| P-01 | List resets to page 1 after "View Details" | Frontend | **Deployed 2026-11-26** (`2c7c605`) — [review](reports/BATCH-1-frontend-review.md) | Client confirmed |
+| P-02 | Bulk delete with a single password | Backend + Frontend | **Deployed 2026-11-26** (backend `fc5034c`, `4695341`; frontend `ce47b10`, fix-up `f621621`) — [backend review](reports/BATCH-3-backend-review.md), [frontend review](reports/BATCH-3-frontend-review.md) | Client confirmed |
+| P-03 | Excel bulk-upload attachments (zip upload + configurable limits) | Backend + Frontend + Nginx | **Deployed 2026-11-26** (backend `c45c36f`, `6783fb0`, `3f5bffb`, `becb793`, `e399c28`, `bbdd0be`; frontend `e615e36`, `cc46078`; Nginx zip-route block on both sites) — [backend review](reports/BATCH-4-backend-review.md), [frontend review](reports/BATCH-4-frontend-review.md) | Client confirmed |
+| P-04 | Occupancy report: flat filter + received income | Backend + Frontend | **Deployed 2026-11-26** (backend `412003e`, `dd84ddd`; frontend `b54fe80`) — [backend review](reports/BATCH-2-backend-review.md), [frontend review](reports/BATCH-2-frontend-review.md) | Client confirmed |
+| P-05 | Flat not offered for new tenant after move-out (flat 502) | Backend | **Not a system fault** (records hand-edited by client staff). Preventive occupancy fix + permanent-delete audit trail **deployed 2026-11-26** (`2382ade`, `889f4f7`) | Client confirmed |
 | R-01 | Uploaded documents not on persistent storage | Backend + server | **Fixed & deployed 2026-11-26** — new volumes, all 74 documents + 52 bulk files copied in and verified | — |
+| F-A | Quick UI fixes (occupancy skeleton, zip button dark mode + "1 file", owner properties search) | Frontend | **Done, on `roy`, not deployed** (`aa6494a`) | Developer/client visual check; next release |
+| F-B | Single-delete admin password in header only; move-out delete password check; no re-delete | Backend + Frontend | **Done, on `roy`, not deployed** (backend `8ae14fd`, frontend `e8ddb9c`) | Next release — **frontend first** |
+| F-C | Remove AutoMapper (NU1903 advisories) | Backend | **Done, on `roy`, not deployed** (`2cc7149`) | Next release |
+| R2-01/02 | Income: exact flat filter, owner filter, From/To date (client message 2026-12-01). Analyzed: flat search is a loose "contains" over flat/building/notes/reference (real bug); date filter supported by API but not on screen; no owner filter; export ignores filters | Backend + Frontend | **Done on `roy`, not deployed** — searchable dropdowns (Building → Flat, Owner) like Apartments/Occupancy; owner = flat's current owner; whole "To" day included; export follows filters | **E1 backend: done, review passed** (`de75ae6`; [prompt](prompts/BATCH-E1-backend.md), [report](reports/BATCH-E1-backend-codex.md)) → **E2 frontend: done, review passed** (`116ea3a`; [prompt](prompts/BATCH-E2-frontend.md), [report](reports/BATCH-E2-frontend-codex.md)). Batch E complete, not deployed |
+| R2-03/04 | **CRITICAL** — bulk upload accepts values not in the app's lists (client video: expense head "Water"); client wants every bulk upload checked | Backend (+ Frontend lists) | **Done on `roy`, not deployed** (F1 backend): shared reference lists, strict Add/Edit validation and canonical spelling; all seven bulk Create validators, required cells, enum names and exact dates; two-sheet templates. Income duplicate check **kept as in production** (same flat + type + amount in the same month) | **F1 review passed** with one fix: Codex's income duplicate change reverted (the prompt wrongly said income had no check). [Codex report](reports/BATCH-F1-backend-codex.md), [prompt](prompts/BATCH-F1-backend.md). Frontend: nothing required. Next release |
+| G | **SMTP settings in the database, admin-managed** (developer request 2026-12-01, before the Dokploy move): SMTP leaves env/appsettings; encrypted password; admin-only API (view masked, reveal with admin password, save with admin password, test connection without sending, optional test email to self); new Settings tab with left-side icon buttons (show/hide, edit, save). `ADMIN_PANEL_PASSWORD` is already unused in code. Schema-only migration (adds SMTP columns to `settings`) **approved** | Backend + Frontend | **Done on `roy`, not deployed.** G1 backend done, review passed: admin-only `api/settings/smtp` (GET masked, PUT + reveal need the admin password, test = connect + login only, test-email to self); AES-GCM password keyed from `IDENTITY_KEY`; migration `AddSmtpSettings` = 7 `AddColumn` on `settings` only; SMTP removed from appsettings/compose/env examples. [prompt](prompts/BATCH-G1-backend.md), [report](reports/BATCH-G1-backend-codex.md) | **G2 frontend done, review passed** ([report](reports/BATCH-G2-frontend-codex.md)); backend save now allows empty fields for first-time setup. Developer screen check next. **Keep `IDENTITY_KEY` from the backup** on the new server. After the move an admin enters SMTP once |
+| S-01 | **Security:** password-reset OTPs are written to the API log in plain text (`AuthService` ~line 217, "Password reset OTP generated for {email}: {otp}"), production included. Anyone with log access can reset any account. Found 2026-12-01 during the Dokploy restore test | Backend | **Open**: not designed yet | Log only that an OTP was issued (no code), or log the code only in Development |
+| S-02 | **Security:** `LoggingMiddleware` logs every `/api` request and response body (sign-in passwords, admin/delete passwords, password changes), production included. Found 2026-12-01 in the G1 review. G1 excludes only `/api/settings/smtp` | Backend | **Open**: not designed yet | Log bodies only in Development, or redact password/token fields; fix together with S-01 |
+| F-D | Frontend tidy-up (hook order, nested logout button, unused CSS/imports) | Frontend | **Done, on `roy`, not deployed** (`31b102f`) | Next release |
 
 ---
 
@@ -65,14 +78,14 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 
 ## Open items / pending actions
 
-> **Paused 2026-11-27 — pick up here next session.** Release + frontend follow-up are live. Client message sent by the developer (short version, no account details). Still to do, in order:
-> 1. Push the backend `roy` docs commits (`git push origin roy` in ARDH-Backend) — the push from Claude was blocked by the safety check.
-> 2. Wait for the client to confirm the live site; then decide how long to keep backups `/root/backups/2026-11-26-2134/`, `/root/backups/2026-11-26-2255/` and the PC copy in `C:\Users\ROY\Desktop\works\ardh-prod-backups\`.
-> 3. Set up a read-only GitHub deploy key on the VPS before the next release (DEPLOYMENT_SAFETY.md §3.6).
-> 4. **Cleanup phase** — prepare the list (section "Cleanup candidates" below + code-health items), get approval, then remove.
+> **2026-12-01:** All fix-later batches (A–D) done and pushed to `roy`; nothing deployed. **2026-11-30:** Client replies sent; client confirmed on the live site that everything looks good. Backend `roy` pushed. Remaining:
+> 1. Keep backups `/root/backups/2026-11-26-2134/`, `/root/backups/2026-11-26-2255/` (VPS) and `C:\Users\ROY\Desktop\works\ardh-prod-backups\` (PC) **until the client says otherwise**.
+> 2. Set up a read-only GitHub deploy key on the VPS before the next release (DEPLOYMENT_SAFETY.md §3.6).
+> 3. ~~Cleanup phase~~ — **done 2026-12-01**: file cleanup + fix-later Batches A–D reviewed and pushed to `roy` (not deployed). Next release (when the developer decides): merge `roy` → `main`, backups, **frontend first**, then backend.
+> 4. Dokploy: deploy to a separate test Dokploy (see change log 2026-11-30).
 
 - [x] Run the P-05 / P-03 diagnostics on prod (read-only, 3 rounds) and record results in ISSUES.md.
-- [ ] **Send the client replies** for P-01…P-05 (all ready in [CLIENT_REPLIES.txt](CLIENT_REPLIES.txt)); mark each SENT with the date.
+- [x] **Client replies** for P-01…P-05 sent ([CLIENT_REPLIES.txt](CLIENT_REPLIES.txt)); client responded that everything looks good (by 2026-11-30).
 - [x] Design implementation batches and plan → [PLAN.md](PLAN.md).
 - [x] Write Batch 1 spec → [specs/BATCH-1.md](specs/BATCH-1.md).
 - [x] Codex builds Batch 1 backend (Parts B, C) → Claude review PASSED.
@@ -89,21 +102,37 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 - [x] Local Docker dress rehearsal — PASSED ([reports/REHEARSAL-docker.md](reports/REHEARSAL-docker.md)).
 - [x] Merge `roy` → `main` (done by the developer; backend `main` @ `b04c2fd`, frontend `main` = `cc46078`).
 - [x] **Combined release — DONE 2026-11-26 (UTC):** DB backup + verify, files backup + counts, frontend + Nginx config backups, off-server copy (checksums match), Nginx zip-route block, backend deploy + R-01 file copy-in, frontend deploy, checks — [deployment log](../../vps/production_deployment_log.md).
-- [ ] **Client staff confirm on the live site** (developer has no prod login): page memory, occupancy flat filter + received columns, bulk delete (try Cancel first), Settings → Bulk upload attachments, zip picker in Bulk Upload, old attachments open.
-- [ ] **Keep the release backups** (`/root/backups/2026-11-26-2134/` on the VPS, `C:\Users\ROY\Desktop\works\ardh-prod-backups\2026-11-26-2134\` on the PC) until the client confirms; then decide how long to keep them.
+- [x] **Client staff confirmed on the live site** (by 2026-11-30) (developer has no prod login): page memory, occupancy flat filter + received columns, bulk delete (try Cancel first), Settings → Bulk upload attachments, zip picker in Bulk Upload, old attachments open.
+- [ ] **Keep the release backups** (`/root/backups/2026-11-26-2134/` and `/root/backups/2026-11-26-2255/` on the VPS, `C:\Users\ROY\Desktop\works\ardh-prod-backups\` on the PC) until the client says otherwise.
 - [ ] **Set up a read-only GitHub deploy key on the VPS** before the next release (repo is private; it was made public briefly for this release's pull) — see `DEPLOYMENT_SAFETY.md` §3.6.
 - [x] Batch 4 frontend fix-up `19282cf` (Bulk Upload dialog design in dark/light) — review PASSED.
 - [x] Batch 4 frontend fix-up 2 `14ebfce` (zip card: click anywhere, hover, drag-and-drop) — review PASSED (11/11 + suite).
 - [x] Follow-up frontend-only deploy of both fix-ups — DONE 2026-11-26 22:55 UTC (`14ebfce`; site backup `/root/backups/2026-11-26-2255/`).
-- [ ] Cleanup phase (list below — approve before deleting anything).
-- [ ] Install Codex CLI on the dev machine (`npm i -g @openai/codex`) — not found on PATH as of 2026-11-26 (Codex is used via the VS Code extension instead).
+- [x] Cleanup phase + fix-later Batches A–D — done 2026-12-01 (see "Cleanup + fix-later round").
+- [x] ~~Install Codex CLI~~ — not needed; the developer uses the Codex VS Code extension.
 
-## Cleanup candidates (NOT approved yet — do not delete)
+## Cleanup + fix-later round (done 2026-12-01, not deployed)
 
-To be reviewed at the end of the round:
+All items below are finished, reviewed and pushed to `roy` in both repos. Nothing from this round is in production yet.
 
-- Backend: `POSTMAN_AND_FRONTEND_CHANGES.md`, `permanent_delete_warnings.json`, `masterData/`
-- Frontend: `permanent_delete_warnings.json`
+**Next release checklist (when the developer decides):** developer merges `roy` → `main` in both repos → full backups per `DEPLOYMENT_SAFETY.md` → deploy **frontend first** (Batch B: new frontend sends the password header, which the current backend already reads) → then backend (no migration in this round; AutoMapper removed, so the image restore must succeed) → developer/client screen checks (list below) → log in the deployment log.
+
+**Screens to check after release (developer/client):** occupancy loading placeholder (10 columns); Bulk Upload buttons in dark mode + "1 file"; owner details search; delete with right/wrong admin password; My Profile + change picture; logout tooltip + dialog; dashboard / building / maintenance stat cards.
+
+Remaining lint in frontend: 22 (react-hooks style rules `set-state-in-effect`, `exhaustive-deps`, `incompatible-library`) — left on purpose.
+
+Files removed:
+
+- ~~Backend: `POSTMAN_AND_FRONTEND_CHANGES.md`, `permanent_delete_warnings.json`, `masterData/`~~ — **removed 2026-11-30** (checked unused).
+- ~~Frontend: `permanent_delete_warnings.json` (root copy)~~ — **removed 2026-11-30** (`e793a57`; app uses `src/data/` copy, README fixed).
+
+**Fix later** (approved 2026-11-30) — batches, in order:
+- **Batch A** (quick UI): occupancy skeleton columns, "Choose zip" dark mode + "1 files", owner properties search box — **Done, code review passed** (frontend `aa6494a`, pushed to `roy`; prompt: [prompts/BATCH-A-frontend.md](prompts/BATCH-A-frontend.md), [Codex report](reports/BATCH-A-frontend-codex.md)). Build OK, lint 43 (was 44), touched files clean. No AI visual test (developer/client check visuals). Not deployed yet.
+- **Batch B** (security) — **Done, code review passed** (backend `8ae14fd`, frontend `e8ddb9c`, both pushed to `roy`; Codex reports [backend](reports/BATCH-B-backend-codex.md), [frontend](reports/BATCH-B-frontend-codex.md); Codex harness 104/104 HTTP + 22/22 service checks; builds OK; move-out delete has no UI caller, so the new check breaks nothing). Not deployed yet. Scope: admin password only in the `X-Admin-Password` header for all 13 single deletes (12 + tenant move-out, which currently has **no password check at all** — found 2026-11-30); already-deleted records can't be deleted again (11 services). Prompts: [backend](prompts/BATCH-B-backend.md), [frontend](prompts/BATCH-B-frontend.md). Deploy order later: **frontend first**, then backend (old backend also reads the header).
+- **Batch C** (maintenance) — **Done, code review passed** (backend `2cc7149`, pushed to `roy`; [Codex report](reports/BATCH-C-backend-codex.md): profile JSON identical 28/28 fields + 2/2 payloads, all 3 AutoMapper advisories gone, `dotnet list package --vulnerable` clean). Not deployed yet. Scope: **remove** AutoMapper instead of upgrading (used for 1 mapping, 2 call sites; newer versions changed licence). Replace with a hand-written `User → UserProfileResponse` mapper; profile JSON must stay identical. Prompt: [prompts/BATCH-C-backend.md](prompts/BATCH-C-backend.md).
+- **Batch D** (frontend tidy-up) — **Done, code review passed** (frontend, pushed to `roy`; [Codex report](reports/BATCH-D-frontend-codex.md); lint 43 → 22, `<path-to-image>` build warning gone). Not deployed yet. Scope: real issues (hook after early return in `DashboardStat`, nested button in `Logout`, unused CSS class with `<path-to-image>`, Node globals for `vite.config.js`) + unused imports/props. Lint 43 → ~22; the 22 remaining React-hooks style warnings are left on purpose (rewriting working logic, no visible gain). Prompt: [prompts/BATCH-D-frontend.md](prompts/BATCH-D-frontend.md).
+
+Original notes (all resolved by Batches A–D):
 - Backend hardening (later): single deletes accept the admin password in the URL query; repository single-record lookups include soft-deleted rows (single delete can re-delete).
 - Backend maintenance: AutoMapper 12.0.1 has a known vulnerability advisory (NU1903 build warning).
 - Frontend: occupancy report loading skeleton sized for 8 columns (table now has 10).
@@ -130,6 +159,13 @@ To be reviewed at the end of the round:
 
 | Date | Change |
 |---|---|
+| 2026-12-01 | **Batch F1** (backend, R2-03/04): list validation and canonical spelling for Add/Edit and all bulk modules; bulk upload runs the full validators; strict enum, date and required-cell parsing; valid-values template sheets. Review passed: lists checked against the frontend independently (all match), quick actions use separate endpoints (strict edit hits only full Edit forms), no schema/entity/reminder changes, build OK. **Fix in review:** the income duplicate change was reverted. The prompt was wrong: income already blocks the same flat + type + amount within a month, which is stricter than the proposed same-day rule. Not deployed. |
+| 2026-12-01 | **Batch D** (frontend `31b102f`): `DashboardStat` hook order, single logout button (Base UI `render`), unused `.transition-screen-bg` removed (build warning gone), Node globals for config files, unused imports/props. Lint 43 → 22. Code review passed. **All fix-later batches done.** |
+| 2026-12-01 | **Batch C** (backend `2cc7149`): AutoMapper removed; hand-written `User → UserProfileResponse` mapper, profile JSON verified identical; NU1903 advisories gone, no vulnerable packages. Code review passed. |
+| 2026-11-30 | **Batch B** (backend `8ae14fd`, frontend `e8ddb9c`): single-delete admin password only in `X-Admin-Password` header (13 endpoints, `?password=` rejected); tenant move-out delete now checks the password (had none); already-deleted records can't be deleted again (11 services). Code review passed. Deploy frontend first. |
+| 2026-11-30 | **Batch A** (frontend `aa6494a`): occupancy skeleton uses table column count; "1 file" wording; "Choose zip"/"Browse Files" visible in dark mode; owner properties search works. Code review passed. New rules: Codex never commits/pushes (Claude does, `roy` only); no AI visual testing — developer/client check screens. |
+| 2026-11-30 | **Cleanup (files)**: removed unused backend `POSTMAN_AND_FRONTEND_CHANGES.md`, `permanent_delete_warnings.json`, `masterData/WebSchemas.xlsx`; frontend root `permanent_delete_warnings.json` (`e793a57`). Each checked for references first; builds pass. Next: "fix later" items. |
+| 2026-11-30 | Client replies sent; **client confirmed everything looks good**. Release backups kept until the client says otherwise. Codex CLI not needed (VS Code extension used). |
 | 2026-11-30 | **Dokploy prep** (prod untouched): compose made Dokploy-ready (no container names/ports, api healthcheck, SQL Server pinned to 2022-CU28, CORS via env); Dokploy scripts in `deploy/dokploy/` (backup, restore-db, restore-files, test-create-admin); [DOKPLOY.md](../../DOKPLOY.md) (test deployment with dummy data) and [DOKPLOY_PROD_CHECKLIST.md](../../DOKPLOY_PROD_CHECKLIST.md) (everything required before prod moves). Local rehearsal passed. Next: deploy to a separate test Dokploy. |
 | 2026-11-27 | Frontend follow-up deployed (`14ebfce`): Bulk Upload dialog readable in dark mode; zip card works like the Excel dropzone (click, hover, drag-and-drop). Client message finalized (short, no account details). |
 | 2026-11-27 | **Released to production** (backend `b04c2fd`, frontend `cc46078`): backups verified (DB, files 49/74/52, frontend, Nginx, off-server copy), Nginx zip-route block, 1 migration applied, R-01 volumes + file copy-in, all checks passed. Client replies for P-01…P-05 finalized. |

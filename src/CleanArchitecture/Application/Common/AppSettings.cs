@@ -10,7 +10,6 @@ public class AppSettings
     public ApplicationDetail ApplicationDetail { get; set; }
     public ConnectionStrings ConnectionStrings { get; set; }
     public Identity Identity { get; set; }
-    public MailConfigurations MailConfigurations { get; set; }
     public FileStorageSettings FileStorageSettings { get; set; }
     public CloudinarySettings Cloudinary { get; set; }
     public bool UseInMemoryDatabase { get; set; }
@@ -47,21 +46,6 @@ public class Identity
     [Required]
     public bool ValidateHttps { get; set; }
     public int ExpiredTime { get; set; } = 10;
-}
-
-public class MailConfigurations
-{
-    [Required]
-    public string From { get; set; }
-    public string DisplayName { get; set; } = string.Empty;
-    [Required]
-    public string Host { get; set; }
-    public int Port { get; set; } = 465;
-    [Required]
-    public string Username { get; set; }
-    [Required]
-    public string Password { get; set; }
-    public bool UseSsl { get; set; } = true;
 }
 
 public class RequestResponse

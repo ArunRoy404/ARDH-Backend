@@ -1,3 +1,4 @@
+using CleanArchitecture.Application.Common.ReferenceData;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -384,6 +385,8 @@ public class MaintenanceRequestService(
 
     public async Task Create(MaintenanceRequestCreateRequest request, CancellationToken cancellationToken)
     {
+        request.Category = ReferenceLists.Canonical(ReferenceLists.MaintenanceCategories, request.Category);
+
         var buildingExists = await _unitOfWork.BuildingRepository.AnyAsync(x => x.Id == request.BuildingId);
         if (!buildingExists)
         {
@@ -489,6 +492,8 @@ public class MaintenanceRequestService(
 
     public async Task Update(Guid id, MaintenanceRequestUpdateRequest request, CancellationToken cancellationToken)
     {
+        request.Category = ReferenceLists.Canonical(ReferenceLists.MaintenanceCategories, request.Category);
+
         var maintenanceRequest = await _unitOfWork.MaintenanceRequestRepository.FirstOrDefaultAsync(x => x.Id == id)
             ?? throw MaintenanceRequestException.NotFoundException($"Maintenance request with ID '{id}' was not found.");
 
@@ -622,7 +627,7 @@ public class MaintenanceRequestService(
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var maintenanceRequest = await _unitOfWork.MaintenanceRequestRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var maintenanceRequest = await _unitOfWork.MaintenanceRequestRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw MaintenanceRequestException.NotFoundException($"Maintenance request with ID '{id}' was not found.");
 
         await SoftDeleteAsync(maintenanceRequest, cancellationToken);

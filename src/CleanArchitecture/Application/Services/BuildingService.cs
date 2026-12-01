@@ -194,7 +194,7 @@ public class BuildingService(IUnitOfWork unitOfWork, ICurrentUser currentUser, I
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var building = await _unitOfWork.BuildingRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var building = await _unitOfWork.BuildingRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw BuildingException.NotFoundException("The specified building does not exist.");
  
         building.IsDeleted = true;

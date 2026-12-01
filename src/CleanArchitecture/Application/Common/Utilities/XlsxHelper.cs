@@ -62,28 +62,27 @@ public static class XlsxHelper
     /// Serializes rows to an XLSX byte array with a bold, frozen header row and
     /// auto-sized columns. The first row is treated as the header.
     /// </summary>
-    public static byte[] BuildXlsx(List<List<string>> rows, string sheetName = "Sheet1")
+    public static byte[] BuildXlsx(List<List<string>> rows, string sheetName = "Sheet1") =>
+        BuildXlsx(new[] { (sheetName, rows) });
+
+    /// <summary>Builds ordered worksheets. Import continues to read only the first sheet.</summary>
+    public static byte[] BuildXlsx(IEnumerable<(string Name, List<List<string>> Rows)> sheets)
     {
         using var workbook = new XLWorkbook();
-        var worksheet = workbook.Worksheets.Add(sheetName);
-
-        for (var r = 0; r < rows.Count; r++)
+        foreach (var (name, rows) in sheets)
         {
-            var rowValues = rows[r];
-            for (var c = 0; c < rowValues.Count; c++)
+            var worksheet = workbook.Worksheets.Add(name);
+            for (var r = 0; r < rows.Count; r++)
+                for (var c = 0; c < rows[r].Count; c++)
+                    worksheet.Cell(r + 1, c + 1).Value = rows[r][c];
+
+            if (rows.Count > 0)
             {
-                worksheet.Cell(r + 1, c + 1).Value = rowValues[c];
+                worksheet.Row(1).Style.Font.Bold = true;
+                worksheet.SheetView.FreezeRows(1);
             }
+            worksheet.Columns().AdjustToContents();
         }
-
-        if (rows.Count > 0)
-        {
-            worksheet.Row(1).Style.Font.Bold = true;
-            worksheet.SheetView.FreezeRows(1);
-        }
-
-        worksheet.Columns().AdjustToContents();
-
         using var ms = new MemoryStream();
         workbook.SaveAs(ms);
         return ms.ToArray();

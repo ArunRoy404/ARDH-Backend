@@ -288,7 +288,7 @@ public class OwnerService(IUnitOfWork unitOfWork, ICurrentUser currentUser, INot
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var owner = await _unitOfWork.OwnerRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var owner = await _unitOfWork.OwnerRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw OwnerException.NotFoundException("The specified owner does not exist.");
  
         owner.IsDeleted = true;

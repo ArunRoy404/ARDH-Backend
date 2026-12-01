@@ -1,6 +1,6 @@
-using AutoMapper;
 using CleanArchitecture.Application.Common.Exceptions;
 using CleanArchitecture.Application.Common.Interfaces;
+using CleanArchitecture.Application.Common.Mappings;
 using CleanArchitecture.Application.Common.Utilities;
 using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Entities;
@@ -12,7 +12,6 @@ namespace CleanArchitecture.Application.Services;
 
 public class AuthService(
     IUnitOfWork unitOfWork,
-    IMapper mapper,
     ITokenService tokenService,
     ICurrentUser currentUser,
     ICookieService cookieService,
@@ -20,7 +19,6 @@ public class AuthService(
     ILogger<AuthService> logger) : IAuthService
 {
     private readonly IUnitOfWork _unitOfWork = unitOfWork;
-    private readonly IMapper _mapper = mapper;
     private readonly ICookieService _cookieService = cookieService;
     private readonly IMailService _mailService = mailService;
     private readonly ITokenService _tokenService = tokenService;
@@ -135,7 +133,7 @@ public class AuthService(
         var user = await _unitOfWork.UserRepository.FirstOrDefaultAsync(x => x.Id == userId)
             ?? throw UserException.BadRequestException(UserErrorMessage.UserNotExist);
 
-        var result = _mapper.Map<UserProfileResponse>(user);
+        var result = user.ToProfileResponse();
         return result;
     }
 
@@ -181,7 +179,7 @@ public class AuthService(
         _unitOfWork.UserRepository.Update(user);
         await _unitOfWork.SaveChangesAsync(token);
 
-        return _mapper.Map<UserProfileResponse>(user);
+        return user.ToProfileResponse();
     }
 
     public async Task ResendOtp(ResendOtpRequest request, CancellationToken token)

@@ -1,3 +1,4 @@
+using CleanArchitecture.Application.Common.ReferenceData;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -227,6 +228,9 @@ public class EquipmentService(
 
     public async Task Create(EquipmentCreateRequest request, CancellationToken cancellationToken)
     {
+        request.Type = ReferenceLists.Canonical(ReferenceLists.EquipmentTypes, request.Type);
+        request.Status = ReferenceLists.Canonical(ReferenceLists.EquipmentStatuses, request.Status);
+
         var buildingExists = await _unitOfWork.BuildingRepository.AnyAsync(x => x.Id == request.BuildingId);
         if (!buildingExists)
         {
@@ -260,6 +264,9 @@ public class EquipmentService(
 
     public async Task Update(Guid id, EquipmentUpdateRequest request, CancellationToken cancellationToken)
     {
+        request.Type = ReferenceLists.Canonical(ReferenceLists.EquipmentTypes, request.Type);
+        request.Status = ReferenceLists.Canonical(ReferenceLists.EquipmentStatuses, request.Status);
+
         var equipment = await _unitOfWork.EquipmentRepository.FirstOrDefaultAsync(x => x.Id == id)
             ?? throw EquipmentException.NotFoundException($"Equipment with ID '{id}' was not found.");
 
@@ -290,6 +297,8 @@ public class EquipmentService(
 
     public async Task UpdateStatus(Guid id, EquipmentStatusUpdateRequest request, CancellationToken cancellationToken)
     {
+        request.Status = ReferenceLists.Canonical(ReferenceLists.EquipmentStatuses, request.Status);
+
         var equipment = await _unitOfWork.EquipmentRepository.FirstOrDefaultAsync(x => x.Id == id)
             ?? throw EquipmentException.NotFoundException($"Equipment with ID '{id}' was not found.");
 
@@ -305,7 +314,7 @@ public class EquipmentService(
 
     public async Task Delete(Guid id, CancellationToken cancellationToken)
     {
-        var equipment = await _unitOfWork.EquipmentRepository.FirstOrDefaultAsync(x => x.Id == id)
+        var equipment = await _unitOfWork.EquipmentRepository.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted)
             ?? throw EquipmentException.NotFoundException($"Equipment with ID '{id}' was not found.");
 
         await SoftDeleteAsync(equipment, cancellationToken);

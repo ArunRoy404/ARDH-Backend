@@ -149,9 +149,9 @@ These endpoints manage user sessions, profile details, and password recovery.
     }
     ```
     > [!NOTE]
-    > The OTP is randomly generated per request. For local development it is also logged to the backend console and sent via SMTP through a Hostinger mailbox (see `MailConfigurations` in `appsettings.Development.json` / `.env`). Emails are sent from the address configured under `MailConfigurations:From`, using the mailbox credentials in `MailConfigurations:Username`/`Password` — replace them with your own Hostinger mailbox to send to real recipients.
+    > The OTP is randomly generated per request and logged to the backend console (existing behavior; see tracked issue S-01). Email uses the SMTP settings saved by an admin in Settings > Email (SMTP). The SMTP password is encrypted in the database using a key derived from `Identity:Key`.
     >
-    > **Secrets live in a gitignored `.env` file at the repo root** and are loaded at startup by `DotEnvExtension.LoadDotEnv()` using .NET env-var naming. See `.env.example` for the full list — currently `MailConfigurations__Host/Port/UseSsl/Username/Password/From` (Hostinger SMTP), `ConnectionStrings__DefaultConnection`, `Identity__Key` (JWT signing key), and `BaseURL`. In production, set the same variables as real environment variables instead. Docker deployments must also supply `ConnectionStrings__DefaultConnection` and `Identity__Key` via the container environment since the docker appsettings file no longer contains them.
+    > **Runtime secrets live in a gitignored `.env` file at the repo root** and are loaded by `DotEnvExtension.LoadDotEnv()`. These include `ConnectionStrings__DefaultConnection` and `Identity__Key`. SMTP comes only from the database, not environment variables or appsettings. Docker deployments must supply the connection string and identity key through the container environment. Keep the identity key stable: changing it makes saved SMTP passwords unreadable until an admin enters them again.
 
 #### 5. Verify OTP
 *   **Route**: `POST /api/auth/verify-otp`

@@ -41,12 +41,6 @@ services:
       cors__0: ${CORS_ORIGIN_1:-https://ardh.co.in}
       cors__1: ${CORS_ORIGIN_2:-https://www.ardh.co.in}
       Identity__Key: ${IDENTITY_KEY}
-      MailConfigurations__Host: ${MAIL_SMTP_HOST}
-      MailConfigurations__Port: ${MAIL_SMTP_PORT}
-      MailConfigurations__UseSsl: ${MAIL_SMTP_USE_SSL}
-      MailConfigurations__Username: ${MAIL_SMTP_USERNAME}
-      MailConfigurations__Password: ${MAIL_SMTP_PASSWORD}
-      MailConfigurations__From: ${MAIL_FROM}
     expose:
       - "8080"
     healthcheck:

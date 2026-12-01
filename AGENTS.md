@@ -12,6 +12,8 @@ Before any action that touches production (the VPS, `api.ardh.co.in`, `ardh.co.i
 - **Dokploy move is planned, not done:** production is still the old VPS. `docker-compose.yml` on `roy` is now the Dokploy version — do not deploy it to the old VPS. Test setup: [DOKPLOY.md](DOKPLOY.md); production move: [DOKPLOY_PROD_CHECKLIST.md](DOKPLOY_PROD_CHECKLIST.md).
 
 ## Working on this repo
-- Work on the branch you are told to (currently `roy`); never push unless asked.
-- Current work, specs and review reports: `docs/tracking/` (start with `docs/tracking/STATUS.md`).
+- **Branch: `roy` only.** Check `git branch --show-current` before any change; never commit to or push `main` (the developer merges `roy` → `main`).
+- **Codex: do not commit and do not push** — leave changes uncommitted. Claude reviews, then commits and pushes `roy`.
+- **No browser / visual / screenshot testing by AI agents.** Review at code level, run `dotnet build` (and lint/build for the frontend); the developer or client checks screens.
+- Current work, specs and review reports: `docs/tracking/` (start with `docs/tracking/STATUS.md`). Codex prompts live in `docs/tracking/prompts/`, reports in `docs/tracking/reports/`.
 - Stage only the files you changed (`git add <paths>`), never `git add -A`.

@@ -13,6 +13,8 @@ public static class ConfigureServices
     {
         services.AddTransient<IAuthService, AuthService>();
         services.AddTransient<IMailService, MailService>();
+        services.AddSingleton<SmtpSecretProtector>();
+        services.AddTransient<ISmtpSettingsService, SmtpSettingsService>();
         services.AddTransient<IUserService, UserService>();
         services.AddTransient<IBuildingService, BuildingService>();
         services.AddTransient<ISettingService, SettingService>();

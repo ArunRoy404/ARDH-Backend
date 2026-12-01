@@ -66,7 +66,7 @@ Only when every box above is ticked:
   ```
 - [ ] DNS: `api.ardh.co.in` (and the frontend domains) → server IP.
 - [ ] Compose service from GitHub (release branch, `./docker-compose.yml`), **Autodeploy off** (every release needs a backup first).
-- [ ] Environment tab: `MSSQL_SA_PASSWORD`, `IDENTITY_KEY`, `BASE_URL=https://api.ardh.co.in`, `CORS_ORIGIN_1=https://ardh.co.in`, `CORS_ORIGIN_2=https://www.ardh.co.in`, `MAIL_*` (real SMTP).
+- [ ] Environment tab: `MSSQL_SA_PASSWORD`, `IDENTITY_KEY`, `BASE_URL=https://api.ardh.co.in`, `CORS_ORIGIN_1=https://ardh.co.in`, `CORS_ORIGIN_2=https://www.ardh.co.in`. SMTP must be entered by an admin in Settings > Email (SMTP) after the move; it no longer comes from environment variables. Keep `IDENTITY_KEY` stable to preserve the encrypted SMTP password.
 - [ ] Domains tab: service `api`, host `api.ardh.co.in`, port `8080`, HTTPS, Let's Encrypt.
 - [ ] Deploy. `/healthz` → `Healthy` (empty database at this point). **Do not** run `test-create-admin.sh` on production.
 

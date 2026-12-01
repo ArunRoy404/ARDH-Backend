@@ -1,3 +1,5 @@
+using CleanArchitecture.Application.Common.ReferenceData;
+using FluentValidation;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -41,6 +43,13 @@ public class BulkUploadService(
     IMaintenanceRequestService maintenanceRequestService,
     IEquipmentService equipmentService,
     IBulkUploadProgressBroadcaster progressBroadcaster,
+    IValidator<ApartmentCreateRequest> apartmentValidator,
+    IValidator<TenantCreateRequest> tenantValidator,
+    IValidator<OwnerCreateRequest> ownerValidator,
+    IValidator<IncomeRecordCreateRequest> incomeRecordValidator,
+    IValidator<ExpenseRecordCreateRequest> expenseRecordValidator,
+    IValidator<MaintenanceRequestCreateRequest> maintenanceRequestValidator,
+    IValidator<EquipmentCreateRequest> equipmentValidator,
     ILogger<BulkUploadService> logger) : IBulkUploadService
 {
     private readonly IUnitOfWork _unitOfWork = unitOfWork;
@@ -171,7 +180,7 @@ public class BulkUploadService(
 
             // Global check: mandatory columns must be present
             var missing = RequiredColumns(record.Module)
-                .Where(h => !headerIndex.ContainsKey(h))
+                .Where(h => !headerIndex.ContainsKey(CsvHelper.NormalizeHeader(h)))
                 .ToList();
 
             if (missing.Count > 0)
@@ -252,10 +261,15 @@ public class BulkUploadService(
                 rowNumber++;
                 var (request, errors) = ParseRow(record.Module, row, headerIndex, lookup);
 
+                if (request != null && errors.Count == 0)
+                {
+                    errors.AddRange(await ValidateRowAsync(request, cancellationToken));
+                }
+
                 if (request == null || errors.Count > 0)
                 {
                     failed++;
-                    processedList.Add(PadAndAppendStatus(row, headers.Count, "Failed", string.Join("; ", errors)));
+                    processedList.Add(PadAndAppendStatus(row, headers.Count, "Failed", string.Join("; ", errors.Distinct())));
                 }
                 else
                 {
@@ -390,7 +404,11 @@ public class BulkUploadService(
             throw BulkUploadException.BadRequestException($"Unsupported module '{module}'.");
         }
 
-        return await Task.FromResult(XlsxHelper.BuildXlsx(TemplateRows(moduleName), "Template"));
+        return await Task.FromResult(XlsxHelper.BuildXlsx(new[]
+        {
+            ("Template", TemplateRows(moduleName)),
+            ("Valid values", ValidValueRows(moduleName))
+        }));
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -608,18 +626,27 @@ public class BulkUploadService(
 
     private static string[] RequiredColumns(string module) => module.ToLowerInvariant() switch
     {
-        "apartments" => new[] { "buildingname", "ownername", "nestawayid", "flatnumber", "apartmenttype" },
-        "tenants" => new[] { "buildingname", "flatnumber", "fullname", "phone", "idtype", "idnumber", "moveindate", "leasestartdate", "monthlyrent" },
-        "owners" => new[] { "fullname", "phone", "email", "idtype", "idnumber", "bankname", "accountnumber", "ifsccode" },
-        "income" => new[] { "incomeentity", "incometype", "amount", "paymentdate", "paymentmethod", "status" },
-        "expenses" => new[] { "category", "expensehead", "specificitem", "nature", "amount", "entity", "buildingname", "expensedate", "paymentmethod", "status" },
-        "maintenance" => new[] { "title", "description", "category", "priority", "buildingname", "status", "estimatedcost", "scheduleddate" },
-        "equipment" => new[] { "buildingname", "name", "type", "brand", "installdate", "status" },
+        "apartments" => new[] { "BuildingName", "OwnerName", "NestawayId", "FlatNumber", "ApartmentType" },
+        "tenants" => new[] { "BuildingName", "FlatNumber", "FullName", "Phone", "IdType", "IdNumber", "MoveInDate", "LeaseStartDate", "MonthlyRent" },
+        "owners" => new[] { "FullName", "Phone", "Email", "IdType", "IdNumber", "BankName", "AccountNumber", "IfscCode" },
+        "income" => new[] { "IncomeEntity", "IncomeType", "Amount", "PaymentDate", "PaymentMethod", "Status" },
+        "expenses" => new[] { "Category", "ExpenseHead", "SpecificItem", "Nature", "Amount", "Entity", "BuildingName", "ExpenseDate", "PaymentMethod", "Status" },
+        "maintenance" => new[] { "Title", "Description", "Category", "Priority", "BuildingName", "Status", "EstimatedCost", "ScheduledDate" },
+        "equipment" => new[] { "BuildingName", "Name", "Type", "Brand", "InstallDate", "Status" },
         _ => Array.Empty<string>()
     };
 
     private static (object? request, List<string> errors) ParseRow(string module, List<string> row, Dictionary<string, int> headerIndex, BulkLookup lookup)
-        => module.ToLowerInvariant() switch
+    {
+        // Check cells separately from columns: zero/default enum values cannot stand in for missing data.
+        var missing = RequiredColumns(module)
+            .Where(column => !(module.Equals("expenses", StringComparison.OrdinalIgnoreCase) && column == "Category"))
+            .Where(column => string.IsNullOrWhiteSpace(CsvHelper.GetValue(row, headerIndex, column)))
+            .Select(column => $"{column} is required.")
+            .ToList();
+        if (missing.Count > 0) return (null, missing);
+
+        return module.ToLowerInvariant() switch
         {
             "apartments" => ParseApartment(row, headerIndex, lookup),
             "tenants" => ParseTenant(row, headerIndex, lookup),
@@ -630,6 +657,23 @@ public class BulkUploadService(
             "equipment" => ParseEquipment(row, headerIndex, lookup),
             _ => (null, new List<string> { "Unsupported module." })
         };
+    }
+
+    private async Task<IEnumerable<string>> ValidateRowAsync(object request, CancellationToken cancellationToken)
+    {
+        var result = request switch
+        {
+            ApartmentCreateRequest value => await apartmentValidator.ValidateAsync(value, cancellationToken),
+            TenantCreateRequest value => await tenantValidator.ValidateAsync(value, cancellationToken),
+            OwnerCreateRequest value => await ownerValidator.ValidateAsync(value, cancellationToken),
+            IncomeRecordCreateRequest value => await incomeRecordValidator.ValidateAsync(value, cancellationToken),
+            ExpenseRecordCreateRequest value => await expenseRecordValidator.ValidateAsync(value, cancellationToken),
+            MaintenanceRequestCreateRequest value => await maintenanceRequestValidator.ValidateAsync(value, cancellationToken),
+            EquipmentCreateRequest value => await equipmentValidator.ValidateAsync(value, cancellationToken),
+            _ => throw BulkUploadException.BadRequestException("Unsupported module.")
+        };
+        return result.Errors.Select(error => error.ErrorMessage).Distinct();
+    }
 
     private async Task CreateRecord(string module, object request, BulkLookup lookup, CancellationToken cancellationToken)
     {
@@ -725,11 +769,11 @@ public class BulkUploadService(
             FullName = GetRequired(row, h, "FullName", "FullName", errors),
             Phone = GetRequired(row, h, "Phone", "Phone", errors),
             Email = GetOptional(row, h, "Email"),
-            IdType = GetEnum<OwnerIdType>(row, h, "IdType", "IdType", errors) ?? OwnerIdType.Aadhar,
+            IdType = GetEnum<OwnerIdType>(row, h, "IdType", "IdType", errors) ?? default,
             IdNumber = GetRequired(row, h, "IdNumber", "IdNumber", errors),
             IdProofAttachmentUrl = GetOptional(row, h, "IdProofAttachmentUrl"),
-            MoveInDate = GetDate(row, h, "MoveInDate", "MoveInDate", errors) ?? DateTime.UtcNow,
-            LeaseStartDate = GetDate(row, h, "LeaseStartDate", "LeaseStartDate", errors) ?? DateTime.UtcNow,
+            MoveInDate = GetDate(row, h, "MoveInDate", "MoveInDate", errors) ?? default,
+            LeaseStartDate = GetDate(row, h, "LeaseStartDate", "LeaseStartDate", errors) ?? default,
             LeaseEndDate = GetDate(row, h, "LeaseEndDate", "LeaseEndDate", errors),
             MonthlyRent = GetDecimal(row, h, "MonthlyRent", "MonthlyRent", 0m, errors),
             SecurityDeposit = GetOptionalDecimal(row, h, "SecurityDeposit", "SecurityDeposit", errors),
@@ -754,7 +798,7 @@ public class BulkUploadService(
             Email = GetRequired(row, h, "Email", "Email", errors),
             City = GetOptional(row, h, "City"),
             Address = GetOptional(row, h, "Address"),
-            IdType = GetEnum<OwnerIdType>(row, h, "IdType", "IdType", errors) ?? OwnerIdType.Aadhar,
+            IdType = GetEnum<OwnerIdType>(row, h, "IdType", "IdType", errors) ?? default,
             IdNumber = GetRequired(row, h, "IdNumber", "IdNumber", errors),
             BankName = GetRequired(row, h, "BankName", "BankName", errors),
             AccountNumber = GetRequired(row, h, "AccountNumber", "AccountNumber", errors),
@@ -806,7 +850,7 @@ public class BulkUploadService(
         var errors = new List<string>();
         var req = new ExpenseRecordCreateRequest
         {
-            Category = GetEnum<ExpenseCategory>(row, h, "Category", "Category", errors) ?? ExpenseCategory.Utility,
+            Category = GetExpenseCategory(row, h, errors),
             ExpenseHead = GetRequired(row, h, "ExpenseHead", "ExpenseHead", errors),
             SpecificItem = GetRequired(row, h, "SpecificItem", "SpecificItem", errors),
             VendorId = ResolveOptionalVendor(row, h, lookup, errors),
@@ -825,7 +869,9 @@ public class BulkUploadService(
             TimeOfDelivery = GetOptional(row, h, "TimeOfDelivery"),
             DeliveryDriverName = GetOptional(row, h, "DeliveryDriverName"),
             ManagerInAttendance = GetOptional(row, h, "ManagerInAttendance"),
-            LitersFilled = GetInt(row, h, "LitersFilled", "LitersFilled", errors)
+            LitersFilled = string.IsNullOrWhiteSpace(CsvHelper.GetValue(row, h, "LitersFilled"))
+                ? null
+                : GetInt(row, h, "LitersFilled", "LitersFilled", errors)
         };
 
         if (req.Entity == ExpenseEntity.ApartmentSpecific && !req.ApartmentId.HasValue)
@@ -834,6 +880,19 @@ public class BulkUploadService(
         }
 
         return (errors.Count > 0 ? null : req, errors);
+    }
+
+    private static ExpenseCategory GetExpenseCategory(List<string> row, Dictionary<string, int> h, List<string> errors)
+    {
+        if (!string.IsNullOrWhiteSpace(CsvHelper.GetValue(row, h, "Category")))
+            return GetEnum<ExpenseCategory>(row, h, "Category", "Category", errors) ?? default;
+
+        var head = ReferenceLists.FindExpenseHead(CsvHelper.GetValue(row, h, "ExpenseHead"));
+        if (head?.Category is { } category) return category;
+        errors.Add(head == null
+            ? ReferenceLists.InvalidValue(CsvHelper.GetValue(row, h, "ExpenseHead"), "Expense Head", ReferenceLists.ExpenseHeadNames)
+            : "Category is required.");
+        return default;
     }
 
     // ── Maintenance ─────────────────────────────────────────────────────────
@@ -877,9 +936,9 @@ public class BulkUploadService(
             Brand = GetRequired(row, h, "Brand", "Brand", errors),
             Model = GetOptional(row, h, "Model"),
             SerialNumber = GetOptional(row, h, "SerialNumber"),
-            InstallDate = GetDate(row, h, "InstallDate", "InstallDate", errors) ?? DateTime.UtcNow,
+            InstallDate = GetDate(row, h, "InstallDate", "InstallDate", errors) ?? default,
             WarrantyExpiryDate = GetDate(row, h, "WarrantyExpiryDate", "WarrantyExpiryDate", errors),
-            Status = GetRequired(row, h, "Status", "Status", errors) ?? "Operational",
+            Status = GetRequired(row, h, "Status", "Status", errors),
             Notes = GetOptional(row, h, "Notes"),
             AttachmentUrl = GetOptional(row, h, "AttachmentUrl")
         };
@@ -1218,11 +1277,11 @@ public class BulkUploadService(
         {
             return null;
         }
-        if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var result))
+        if (DateTime.TryParseExact(value, new[] { "yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out var result))
         {
             return result;
         }
-        errors.Add($"{label} '{value}' is not a valid date. Use YYYY-MM-DD (e.g. 2026-08-07).");
+        errors.Add($"{label} '{value}' is not a valid date. Format the cell as a Date in Excel or type it as YYYY-MM-DD (e.g. 2026-08-07).");
         return null;
     }
 
@@ -1233,9 +1292,9 @@ public class BulkUploadService(
         {
             return null;
         }
-        if (Enum.TryParse<T>(value, true, out var result))
+        if (ReferenceLists.TryMatch(Enum.GetNames<T>(), value, out var canonical))
         {
-            return result;
+            return Enum.Parse<T>(canonical);
         }
         errors.Add($"{label} '{value}' is invalid. Valid values: {string.Join(", ", Enum.GetNames<T>())}.");
         return null;
@@ -1342,7 +1401,9 @@ public class BulkUploadService(
             padded.Add(string.Empty);
         }
         padded.Add(status);
-        padded.Add(error);
+        // ClosedXML treats the first apostrophe as Excel's text prefix. Preserve the
+        // visible opening quote in messages such as "'Water' is not a valid Expense Head".
+        padded.Add(error.StartsWith('\'') ? "'" + error : error);
         return padded;
     }
 
@@ -1370,18 +1431,79 @@ public class BulkUploadService(
 
         "expenses" => BuildTemplate(
             new[] { "Category", "ExpenseHead", "SpecificItem", "VendorName", "Nature", "Amount", "Entity", "BuildingName", "FlatNumber", "ExpenseDate", "PaymentMethod", "Status", "Reference", "AttachmentUrl", "Description", "TankerNumber", "TimeOfDelivery", "DeliveryDriverName", "ManagerInAttendance", "LitersFilled" },
-            new[] { "Utility", "Electricity", "Monthly bill", "BESCOM", "Service", "1250.50", "General", "Grand Plaza Towers", "", "2026-08-07", "BankTransfer", "Paid", "REF-BULK-001", "", "Bulk upload sample expense", "", "", "", "", "" }),
+            new[] { "Utility", "Electrical Bill", "Common area electricity + Motors", "BESCOM", "Service", "1250.50", "General", "Grand Plaza Towers", "", "2026-08-07", "Cash", "Paid", "REF-BULK-001", "", "Bulk upload sample expense", "", "", "", "", "" }),
 
         "maintenance" => BuildTemplate(
             new[] { "Title", "Description", "Category", "Priority", "BuildingName", "FlatNumber", "VendorName", "EquipmentName", "Status", "EstimatedCost", "AnnualCost", "ScheduledDate", "StartDate", "RecurrenceFrequency", "ReceiptAttachmentUrl", "Notes" },
-            new[] { "Bulk test request", "Bulk upload sample maintenance request", "Plumbing", "High", "Grand Plaza Towers", "302", "Sunil Kumar", "Water Pump Block A", "Open", "1500", "18000", "2026-08-10", "", "Monthly", "", "Bulk upload sample maintenance" }),
+            new[] { "Bulk test request", "Bulk upload sample maintenance request", "Plumbing", "High", "Grand Plaza Towers", "302", "Sunil Kumar", "Water Pump Block A", "Open", "1500", "18000", "2026-08-10", "2026-08-10", "Monthly", "", "Bulk upload sample maintenance" }),
 
         "equipment" => BuildTemplate(
             new[] { "BuildingName", "Name", "Type", "Brand", "Model", "SerialNumber", "InstallDate", "WarrantyExpiryDate", "Status", "Notes", "AttachmentUrl" },
-            new[] { "Grand Plaza Towers", "Bulk Test Pump", "Pump", "Kirloskar", "KM-40", "SN-BULK-001", "2026-01-01", "2028-01-01", "Operational", "Bulk upload sample equipment", "" }),
+            new[] { "Grand Plaza Towers", "Bulk Test Pump", "Water Motor / Pump", "Kirloskar", "KM-40", "SN-BULK-001", "2026-01-01", "2028-01-01", "Operational", "Bulk upload sample equipment", "" }),
 
         _ => new List<List<string>>()
     };
+
+    private static List<List<string>> ValidValueRows(string module)
+    {
+        var columns = new List<(string Header, IEnumerable<string> Values)>();
+        void List(string header, IEnumerable<string> values) => columns.Add((header, values));
+        void EnumColumn<T>(string header) where T : struct, Enum => List(header, Enum.GetNames<T>());
+        switch (module)
+        {
+            case "apartments":
+                List("ApartmentType", ReferenceLists.ApartmentTypes);
+                break;
+            case "tenants":
+                EnumColumn<OwnerIdType>("IdType");
+                EnumColumn<TenantStatus>("Status");
+                break;
+            case "owners":
+                EnumColumn<OwnerIdType>("IdType");
+                EnumColumn<OwnerStatus>("Status");
+                break;
+            case "income":
+                EnumColumn<IncomeEntity>("IncomeEntity");
+                EnumColumn<IncomeType>("IncomeType");
+                EnumColumn<IncomePaymentMethod>("PaymentMethod");
+                EnumColumn<IncomeStatus>("Status");
+                break;
+            case "expenses":
+                EnumColumn<ExpenseCategory>("Category");
+                List("ExpenseHead", ReferenceLists.ExpenseHeadNames);
+                List("SpecificItem", ReferenceLists.ExpenseHeads.SelectMany(head => head.Items).Distinct());
+                EnumColumn<ExpenseNature>("Nature");
+                EnumColumn<ExpenseEntity>("Entity");
+                List("PaymentMethod", ReferenceLists.ExpensePaymentMethods);
+                EnumColumn<ExpenseStatus>("Status");
+                break;
+            case "maintenance":
+                List("Category", ReferenceLists.MaintenanceCategories);
+                EnumColumn<MaintenancePriority>("Priority");
+                EnumColumn<MaintenanceStatus>("Status");
+                EnumColumn<MaintenanceRecurrenceFrequency>("RecurrenceFrequency");
+                break;
+            case "equipment":
+                List("Type", ReferenceLists.EquipmentTypes);
+                List("Status", ReferenceLists.EquipmentStatuses);
+                break;
+        }
+
+        var values = columns.Select(column => column.Values.ToList()).ToList();
+        var rows = new List<List<string>> { columns.Select(column => column.Header).ToList() };
+        for (var i = 0; i < values.Max(column => column.Count); i++)
+            rows.Add(values.Select(column => i < column.Count ? column[i] : string.Empty).ToList());
+
+        if (module == "expenses")
+        {
+            rows.Add(new List<string>());
+            rows.Add(new List<string> { "ExpenseHead", "SpecificItem" });
+            foreach (var head in ReferenceLists.ExpenseHeads)
+                foreach (var item in head.Items)
+                    rows.Add(new List<string> { head.Head, item });
+        }
+        return rows;
+    }
 
     private static List<List<string>> BuildTemplate(string[] headers, string[] sampleRow)
     {
