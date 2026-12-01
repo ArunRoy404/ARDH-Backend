@@ -263,3 +263,11 @@ Current state contradicts that history:
 - Enum cells: accept names only (case-insensitive), reject numbers and combinations.
 - Remove the silent defaults for required fields, or report them clearly.
 - Fix the template sample rows, and optionally add a "Valid values" sheet to each template.
+
+**Decisions (agreed with the developer 2026-12-01)**
+- **Lists live in backend code for now** (one file). No new tables and no migration.
+- **The backend checks every value** from both the Add/Edit API and bulk upload. Errors are plain, non-technical messages that name the bad value and the valid choices. Bulk upload: the error goes in the row's error column. Forms: the error shows on screen.
+- **Existing invalid records in prod stay exactly as they are.** No data changes; read, list, filter and report code is untouched.
+- **Edit is strict:** saving the full Edit form validates all list fields, even ones that weren't changed. The admin must pick a valid value or cancel. Quick actions (status change, mark paid, delete) do **not** run the list check.
+- **Lenient matching:** case and spaces are ignored when matching (`2BHK` = `2 BHK`), and the value is saved in the list's spelling. A real off-list value ("Water") is still rejected.
+- **Future (not now):** dropdown tables plus APIs. Super admin can add, delete (only if unused) or hide items, and can grant that permission to admins. Hidden items are refused on new entries, but records that already have them still save when other fields are edited.
