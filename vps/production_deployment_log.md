@@ -46,6 +46,10 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 
 ## Entries (newest first)
 
+### 2026-12-02 (UTC) — SMTP set up by the client — **DONE**
+- A client admin entered the SMTP settings in Settings → Email (SMTP) (Hostinger, port 465, SSL). "Test connection" succeeded, and "Send test email to myself" delivered. Email (password-reset codes, reminders) works again on production. The first save attempt confused the client (fields typed but not saved; Test connection checks saved values); see the UX note in STATUS.
+- **Manual DB changes by us:** none (the client saved the settings through the app).
+
 ### 2026-12-02 (UTC) — Login failed after the move ("The requested resource was not found") — **FIXED**
 - **Reported by:** client admin on WhatsApp, after the move.
 - **Cause:** the frontend build argument was `VITE_API_BASE_URL=https://api.ardh.co.in` (given in the move instructions). The frontend calls paths like `/auth/sign-in` relative to that base, but every backend route starts with `/api/`, so requests went to `api.ardh.co.in/auth/sign-in` → 404. Checked live: `POST /auth/sign-in` → 404, `POST /api/auth/sign-in` → 400 (correct route). The post-move check only confirmed the bundle contained the domain, not the full base path. No data affected.

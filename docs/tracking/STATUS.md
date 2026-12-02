@@ -11,7 +11,7 @@ Details of each issue (root cause, evidence, agreed solution) live in [ISSUES.md
 Implementation specs (handed to Codex) will live in [specs/](specs/).
 Production deployments are logged in [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md).
 
-_Last updated: 2026-12-01 — **Production moved to Dokploy** (VPS reinstalled; `main` with Batches A–G deployed; data and files restored and verified table by table). The client enters SMTP in Settings → Email (SMTP). Details: [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
+_Last updated: 2026-12-01 — **Production moved to Dokploy** (VPS reinstalled; `main` with Batches A–G deployed; data and files restored and verified table by table). SMTP set up by the client 2026-12-02 (test email succeeded). Details: [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
 
 ---
 
@@ -58,6 +58,7 @@ Statuses: `Open` → `Analyzed` → `Designed` → `Building` → `In review` �
 | G | **SMTP settings in the database, admin-managed** (developer request 2026-12-01, before the Dokploy move): SMTP leaves env/appsettings; encrypted password; admin-only API (view masked, reveal with admin password, save with admin password, test connection without sending, optional test email to self); new Settings tab with left-side icon buttons (show/hide, edit, save). `ADMIN_PANEL_PASSWORD` is already unused in code. Schema-only migration (adds SMTP columns to `settings`) **approved** | Backend + Frontend | **Done on `roy`, not deployed.** G1 backend done, review passed: admin-only `api/settings/smtp` (GET masked, PUT + reveal need the admin password, test = connect + login only, test-email to self); AES-GCM password keyed from `IDENTITY_KEY`; migration `AddSmtpSettings` = 7 `AddColumn` on `settings` only; SMTP removed from appsettings/compose/env examples. [prompt](prompts/BATCH-G1-backend.md), [report](reports/BATCH-G1-backend-codex.md) | **G2 frontend done, review passed** ([report](reports/BATCH-G2-frontend-codex.md)); backend save now allows empty fields for first-time setup. Developer screen check next. **Keep `IDENTITY_KEY` from the backup** on the new server. After the move an admin enters SMTP once |
 | S-01 | **Security:** password-reset OTPs are written to the API log in plain text (`AuthService` ~line 217, "Password reset OTP generated for {email}: {otp}"), production included. Anyone with log access can reset any account. Found 2026-12-01 during the Dokploy restore test | Backend | **Open**: not designed yet | Log only that an OTP was issued (no code), or log the code only in Development |
 | S-02 | **Security:** `LoggingMiddleware` logs every `/api` request and response body (sign-in passwords, admin/delete passwords, password changes), production included. Found 2026-12-01 in the G1 review. G1 excludes only `/api/settings/smtp` | Backend | **Open**: not designed yet | Log bodies only in Development, or redact password/token fields; fix together with S-01 |
+| G-UX | Email (SMTP) tab: per-field save is easy to miss (client typed values, clicked Test connection, got "Host is required…" because nothing was saved). Idea: one "Save all" with a single admin-password prompt, and/or Test connection using the on-screen values (the backend already accepts them) | Frontend | **Open**: idea only, developer to decide | — |
 | F-D | Frontend tidy-up (hook order, nested logout button, unused CSS/imports) | Frontend | **Done, on `roy`, not deployed** (`31b102f`) | Next release |
 
 ---
@@ -79,7 +80,7 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 ## Open items / pending actions
 
 > **2026-12-02:** Production runs on Dokploy (moved 2026-12-01; Batches A–G live; data verified table by table). `DEPLOYMENT_SAFETY.md`, `AGENTS.md` (both repos) and the frontend `docs/DEPLOY.md` rewritten for Dokploy. Remaining:
-> 1. Client enters SMTP in Settings → Email (SMTP) (developer is sending them a message).
+> 1. ~~Client enters SMTP~~ **done 2026-12-02**: client admin saved the settings; Test connection and a test email both succeeded.
 > 2. **Nightly backups** (cron for `deploy/dokploy/backup.sh` + off-server copy). Until then, back up by hand before every deploy.
 > 3. Close port 3000 in the firewall (the panel has a domain now).
 > 4. **S-01 / S-02** (secrets in the API log).
