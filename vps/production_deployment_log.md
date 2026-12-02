@@ -46,6 +46,12 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 
 ## Entries (newest first)
 
+### 2026-12-02 (UTC) — Login failed after the move ("The requested resource was not found") — **FIX IN PROGRESS**
+- **Reported by:** client admin on WhatsApp, after the move.
+- **Cause:** the frontend build argument was `VITE_API_BASE_URL=https://api.ardh.co.in` (given in the move instructions). The frontend calls paths like `/auth/sign-in` relative to that base, but every backend route starts with `/api/`, so requests went to `api.ardh.co.in/auth/sign-in` → 404. Checked live: `POST /auth/sign-in` → 404, `POST /api/auth/sign-in` → 400 (correct route). The post-move check only confirmed the bundle contained the domain, not the full base path. No data affected.
+- **Fix:** build argument → `VITE_API_BASE_URL=https://api.ardh.co.in/api`, redeploy the frontend only. Docs corrected (`DEPLOYMENT_SAFETY.md`, frontend `docs/DEPLOY.md`, `AGENTS.md`).
+- **Manual DB changes:** none.
+
 ### 2026-12-01 (UTC) — Move production to Dokploy (VPS wiped and reinstalled) — **DONE (all 23 tables verified identical to the backup except the expected +1 migration row; client to enter SMTP)**
 - **Backup used:** `ardh-backup-2026-12-01-1430.tar.gz` (sha256 `c58009140aea57a92b612fde3a65f4317120235495044f7890f6dde522e2ea03`), restore proven on the test Dokploy server the same day. Copies on the developer PC and in the cloud. The developer confirmed the 14:30 backup is final: the client knew about the work and no one used the app afterwards. Automatic jobs (recurring maintenance and notifications) may have added entries after 14:30; they are not in the backup.
 - **Code to deploy:** backend `main` @ `95e29a4`, frontend `main` @ `aab4c75` (both identical to `roy`: Batches A–G). New migration on first start: `20261201154131_AddSmtpSettings` (7 `AddColumn` on `settings`, approved), already run on the restored copy on the test server.

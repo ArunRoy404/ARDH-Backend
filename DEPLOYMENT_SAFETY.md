@@ -34,7 +34,7 @@ The production database and uploaded files belong to the client. They are irrepl
 | Uploaded images | `/app/image`, volume `ardh-backend-skaei8_api-uploads` | ✅ volume |
 | Uploaded documents (attachments) | `/app/document`, volume `ardh-backend-skaei8_api-documents` | ✅ volume |
 | Bulk-upload files (+ zips, processed XLSX) | `/app/bulk-upload`, volume `ardh-backend-skaei8_api-bulk-uploads` | ✅ volume |
-| Frontend | Application `ardh-frontend-nbyohf` (repo `ardh-frontend`, branch `main`, Dockerfile build, build arg `VITE_API_BASE_URL=https://api.ardh.co.in`) | rebuilt on deploy |
+| Frontend | Application `ardh-frontend-nbyohf` (repo `ardh-frontend`, branch `main`, Dockerfile build, build arg `VITE_API_BASE_URL=https://api.ardh.co.in/api`) | rebuilt on deploy |
 | Domains | `api.ardh.co.in` → service `api`, port 8080; `ardh.co.in`, `www.ardh.co.in` → frontend, port 80. All Let's Encrypt via Traefik | — |
 | Upload timeout | Traefik `/etc/dokploy/traefik/traefik.yml`: `readTimeout: 600s` on `web` and `websecure` (large bulk-upload zips) | host file |
 | Secrets | Dokploy → Backend → **Environment**: `MSSQL_SA_PASSWORD`, `IDENTITY_KEY`, `BASE_URL`, `CORS_ORIGIN_1/2`. Copies in the developer's backup `.env` | Dokploy |
