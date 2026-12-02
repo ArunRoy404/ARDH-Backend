@@ -46,10 +46,10 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 
 ## Entries (newest first)
 
-### 2026-12-02 (UTC) — Login failed after the move ("The requested resource was not found") — **FIX IN PROGRESS**
+### 2026-12-02 (UTC) — Login failed after the move ("The requested resource was not found") — **FIXED**
 - **Reported by:** client admin on WhatsApp, after the move.
 - **Cause:** the frontend build argument was `VITE_API_BASE_URL=https://api.ardh.co.in` (given in the move instructions). The frontend calls paths like `/auth/sign-in` relative to that base, but every backend route starts with `/api/`, so requests went to `api.ardh.co.in/auth/sign-in` → 404. Checked live: `POST /auth/sign-in` → 404, `POST /api/auth/sign-in` → 400 (correct route). The post-move check only confirmed the bundle contained the domain, not the full base path. No data affected.
-- **Fix:** build argument → `VITE_API_BASE_URL=https://api.ardh.co.in/api`, redeploy the frontend only. Docs corrected (`DEPLOYMENT_SAFETY.md`, frontend `docs/DEPLOY.md`, `AGENTS.md`).
+- **Fix:** build argument → `VITE_API_BASE_URL=https://api.ardh.co.in/api`, redeploy the frontend only. Docs corrected (`DEPLOYMENT_SAFETY.md`, frontend `docs/DEPLOY.md`, `AGENTS.md`). Applied with a frontend Rebuild. Checked live: the bundle contains `https://api.ardh.co.in/api` (no bare base left); `POST /api/auth/sign-in` → 400 for an empty body (route reached); CORS preflight from `https://ardh.co.in` → 204 with `Access-Control-Allow-Origin: https://ardh.co.in` and credentials allowed. No one's account was used for testing; the client retries the login.
 - **Manual DB changes:** none.
 
 ### 2026-12-01 (UTC) — Move production to Dokploy (VPS wiped and reinstalled) — **DONE (all 23 tables verified identical to the backup except the expected +1 migration row; client to enter SMTP)**
