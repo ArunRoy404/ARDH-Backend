@@ -2,7 +2,7 @@
 
 How to run the backend (API + SQL Server) on a **separate test Dokploy server**. Production also runs on Dokploy (since 2026-12-01); its layout and rules are in [DEPLOYMENT_SAFETY.md](DEPLOYMENT_SAFETY.md). The scripts below are the same ones production uses.
 
-> The current test server (`srv2026468`, `api.ardh.techreion.com`) holds a **copy of production data** from 2026-12-01: keep its SMTP unset (the client's admins would get reminder emails from it).
+> The current test server is `srv2026468` (`api.ardh.techreion.com`). It held a copy of production data from the 2026-12-01 restore test; replace that with dummy data using `test-wipe.sh` + `test-seed.sh` (§3). Keep its SMTP unset.
 
 ## What runs
 
@@ -56,6 +56,13 @@ bash deploy/dokploy/test-create-admin.sh admin@example.com '<password>' ['<delet
 ```
 Creates an admin user and the default Settings row (the second password is the one asked for on deletes; defaults to the first). It refuses to run if the database already has any user. Then log in via the test frontend and add dummy data (UI or bulk upload).
 
+**Or start from ready-made dummy data** (instead of `test-create-admin.sh`):
+```bash
+bash deploy/dokploy/test-wipe.sh                                           # empties ArdhDb and the upload folders
+bash deploy/dokploy/test-seed.sh '<password>' ['<delete password>']
+```
+`test-wipe.sh` drops `ArdhDb` (the api recreates an empty schema on start) and deletes the files inside the three upload volumes; the volumes stay. It asks you to type the API host. `test-seed.sh` only runs on a database with no users and loads [deploy/dokploy/test-seed.sql](deploy/dokploy/test-seed.sql): logins for each role (`admin@techreion.com` — override with `ARDH_ADMIN_EMAIL=` — plus `manager@example.com`, `accounts@example.com`, `viewer@example.com`, all with `<password>`), 2 buildings, 6 owners, 10 flats (flats 101/102/201/301 in both buildings), 7 active tenants and 1 moved out, vendors, equipment, AMC contracts (active, expiring, expired), maintenance, and about six months of income and expenses. Dates are relative to the day you run it. About 37 records (tenant ID proofs, receipts, bills, equipment and AMC documents) get a one-page dummy PDF in `document/`. Other emails are `@example.com`. Nothing runs on deploy: wipe and seed only happen when you run these scripts by hand. Both scripts refuse to run when the api's `BaseURL` is `api.ardh.co.in`.
+
 ## 4. What to test
 
 - Login, logout, forgot-password OTP email.
@@ -78,6 +85,8 @@ Creates an admin user and the default Settings row (the second password is the o
 | `deploy/dokploy/restore-db.sh <file.bak>` | Replaces `ArdhDb` with the backup (stops the API, restores, starts it). Asks for `yes`. |
 | `deploy/dokploy/restore-files.sh <folder>` | Copies `image/`, `document/`, `bulk-upload/` (or `files-*`) into the volumes. Adds only, never deletes. |
 | `deploy/dokploy/test-create-admin.sh` | Test only — first admin on an empty database. |
+| `deploy/dokploy/test-wipe.sh` | Test only — drops `ArdhDb` and empties the upload folders. Refuses on the production host. |
+| `deploy/dokploy/test-seed.sh` | Test only — loads `test-seed.sql` (dummy data, logins for each role, dummy PDF attachments) into an empty database. |
 
 Set `ARDH_PROJECT=<app-name>` if more than one ARDH stack runs on the same server.
 
