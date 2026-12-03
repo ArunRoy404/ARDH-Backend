@@ -85,7 +85,7 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 > 3. Close port 3000 in the firewall (the panel has a domain now).
 > 4. **S-01 / S-02** (secrets in the API log).
 > 5. Keep the backups (PC, cloud, Hostinger snapshot) until the client confirms everything works.
-> 7. **Test server back to dummy data** (developer request 2026-12-03): `deploy/dokploy/test-wipe.sh` + `test-seed.sh` written and tested on a local throwaway stack. Developer runs them on `srv2026468`; then the prod copy there (and any `.bak`/archives under `/root/ardh-backups`, `/root/ardh-restore`) can be deleted by hand.
+> 7. ~~Test server back to dummy data~~ **done 2026-12-03**: test server wiped and seeded with dummy data (admin `admin@techreion.com`), the production copy and its restore archive deleted from it. The one-off scripts were removed from the repo afterwards.
 > 6. ~~Old-VPS files~~ removed 2026-12-02 (developer approved): `deploy/backup-db.sh`, `deploy/restore-db.sh`, `deploy/nginx-ardh-api.conf.example`, `vps/ardh-vps-current-state.md`, `vps/coolify*.md` (still in git history).
 
 - [x] Run the P-05 / P-03 diagnostics on prod (read-only, 3 rounds) and record results in ISSUES.md.
@@ -163,6 +163,7 @@ Original notes (all resolved by Batches A–D):
 
 | Date | Change |
 |---|---|
+| 2026-12-03 | Wipe/seed run on the test server (`srv2026468`): production copy replaced by dummy data, `/root/ardh-restore` deleted. `test-wipe.sh`, `test-seed.sh`, `test-seed.sql` removed from the repo (one-off; still in git history at `dadc7e2`). |
 | 2026-12-03 | **Test-server dummy data**: `deploy/dokploy/test-wipe.sh` (drops `ArdhDb`, empties upload folders; refuses on `api.ardh.co.in`, asks for the host) and `test-seed.sh` + `test-seed.sql` (empty DB only: admin `admin@techreion.com` + 3 role logins `@example.com`, 2 buildings, 10 flats, 8 tenants, vendors, equipment, AMC, maintenance, ~6 months income/expenses, 37 dummy PDF attachments). Manual only, nothing runs on deploy. Tested locally: wipe, seed, sign-in for all roles, list screens, dashboard, occupancy report, all 37 PDFs served and valid (qpdf), both production guards. Production not touched. |
 | 2026-12-01 | **Batch F1** (backend, R2-03/04): list validation and canonical spelling for Add/Edit and all bulk modules; bulk upload runs the full validators; strict enum, date and required-cell parsing; valid-values template sheets. Review passed: lists checked against the frontend independently (all match), quick actions use separate endpoints (strict edit hits only full Edit forms), no schema/entity/reminder changes, build OK. **Fix in review:** the income duplicate change was reverted. The prompt was wrong: income already blocks the same flat + type + amount within a month, which is stricter than the proposed same-day rule. Not deployed. |
 | 2026-12-01 | **Batch D** (frontend `31b102f`): `DashboardStat` hook order, single logout button (Base UI `render`), unused `.transition-screen-bg` removed (build warning gone), Node globals for config files, unused imports/props. Lint 43 → 22. Code review passed. **All fix-later batches done.** |
