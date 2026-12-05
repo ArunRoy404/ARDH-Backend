@@ -81,7 +81,8 @@ Each batch = spec → Codex build → review → deploy (with backup) → client
 
 > **2026-12-02:** Production runs on Dokploy (moved 2026-12-01; Batches A–G live; data verified table by table). `DEPLOYMENT_SAFETY.md`, `AGENTS.md` (both repos) and the frontend `docs/DEPLOY.md` rewritten for Dokploy. Remaining:
 > 1. ~~Client enters SMTP~~ **done 2026-12-02**: client admin saved the settings; Test connection and a test email both succeeded.
-> 2. **Nightly backups** (cron for `deploy/dokploy/backup.sh` + off-server copy). Until then, back up by hand before every deploy.
+> 2. **Nightly backups** (cron for `deploy/dokploy/backup.sh` + off-server copy; client asked about Cloudflare R2, no reply yet). Until then, back up by hand before every deploy. **Take a fresh manual backup soon:** as of 2026-12-05, 27 new bulk files, 2 new documents and all DB changes since 2026-12-01 are in no backup.
+> 8. **Missing files (2026-12-05 audit):** 3 AMC contract PDFs (Rosh Elevators, Manne Power Solutions, Gravity Solutions) lost on 2026-10-02 (R-01, before the fix). Client asked to re-upload them; waiting. 38 September bulk-upload history files are also gone (records intact). Details: [deployment log](../../vps/production_deployment_log.md), 2026-12-05 entry.
 > 3. Close port 3000 in the firewall (the panel has a domain now).
 > 4. **S-01 / S-02** (secrets in the API log).
 > 5. Keep the backups (PC, cloud, Hostinger snapshot) until the client confirms everything works.
@@ -163,6 +164,7 @@ Original notes (all resolved by Batches A–D):
 
 | Date | Change |
 |---|---|
+| 2026-12-05 | **Missing-file audit** of the 2026-12-01 backup: 41 of 175 file links missing (3 AMC contract PDFs + 38 September bulk-upload history files), all lost on 2026-10-02 before R-01. The 2026-12-01 check had missed the contracts; deployment log corrected. Production volumes verified (49 / 76 / 83 files). Client asked to re-upload the 3 PDFs. |
 | 2026-12-03 | Wipe/seed run on the test server (`srv2026468`): production copy replaced by dummy data, `/root/ardh-restore` deleted. `test-wipe.sh`, `test-seed.sh`, `test-seed.sql` removed from the repo (one-off; still in git history at `dadc7e2`). |
 | 2026-12-03 | **Test-server dummy data**: `deploy/dokploy/test-wipe.sh` (drops `ArdhDb`, empties upload folders; refuses on `api.ardh.co.in`, asks for the host) and `test-seed.sh` + `test-seed.sql` (empty DB only: admin `admin@techreion.com` + 3 role logins `@example.com`, 2 buildings, 10 flats, 8 tenants, vendors, equipment, AMC, maintenance, ~6 months income/expenses, 37 dummy PDF attachments). Manual only, nothing runs on deploy. Tested locally: wipe, seed, sign-in for all roles, list screens, dashboard, occupancy report, all 37 PDFs served and valid (qpdf), both production guards. Production not touched. |
 | 2026-12-01 | **Batch F1** (backend, R2-03/04): list validation and canonical spelling for Add/Edit and all bulk modules; bulk upload runs the full validators; strict enum, date and required-cell parsing; valid-values template sheets. Review passed: lists checked against the frontend independently (all match), quick actions use separate endpoints (strict edit hits only full Edit forms), no schema/entity/reminder changes, build OK. **Fix in review:** the income duplicate change was reverted. The prompt was wrong: income already blocks the same flat + type + amount within a month, which is stricter than the proposed same-day rule. Not deployed. |
