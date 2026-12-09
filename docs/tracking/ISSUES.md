@@ -272,3 +272,119 @@ Current state contradicts that history:
 - **Lenient matching:** case and spaces are ignored when matching (`2BHK` = `2 BHK`), and the value is saved in the list's spelling. A real off-list value ("Water") is still rejected.
 - **Future (not now):** dropdown tables plus APIs. Super admin can add, delete (only if unused) or hide items, and can grant that permission to admins. Hidden items are refused on new entries, but records that already have them still save when other fields are edited.
 - **Correction (2026-12-01, F1 review):** income already had a duplicate check (same flat + type + amount in the same month). It is kept unchanged. The day + reference rule in the F1 prompt was based on a wrong reading of the code and was not shipped.
+
+---
+
+# Round 3 — client change requests (2026-12-09)
+
+**Client message (2026-12-09):** after a walkthrough of the system with the client's father, the client listed five "major adjustments". **Verdict: all are change requests (new or changed behaviour), not bugs.** Analyzed 2026-12-09 against the code on `roy` (both repos); nothing tested on prod.
+
+Ordered least work → most work. Each item is planned as its own batch (H–M, see [STATUS.md](STATUS.md)). Questions for the client are listed with our recommendation; **nothing is designed until the client answers.** Copy-paste version: [CLIENT_QUESTIONS_ROUND3.txt](CLIENT_QUESTIONS_ROUND3.txt).
+
+**Client's message (verbatim)**
+> 1) Rental/maintenance/waterCharges per apartment to be configured in date ranges - and occupancy report should take the expected rent of an apartment during that range only for reporting - now since we have historic records from 2025, we need help with entry of old rents per flat in specific dates (I need provision of this in system for future also)
+> 2) I need 2 additional reports - Variance report (for specific dates ranges, what is the expected rent per flat, what is the received rent, what is the difference) - Water tankers report (pull from expenses - all expense water tanker entries for a date ranges)
+> 3) All tables shown should have a sorting option per column
+> 4) In occupancy report change column names and adjust column indexes as below: Replace 'Expected Occupied rent' col index with 'Total potential Rent'. Received Rent col name change to 'Received in bank'. Replace last column "Other" with variance and display variance between Expected Occupied and total received in bank.
+> 5) Add lease start field in each apartment, this date should be considered for calculation of occupancy and other reports for that apartment, and no entry of income against this apartment should he allowed before this date.
+
+---
+
+## R3-01 — Occupancy report column changes (Batch H)
+
+**Client:** point 4.
+
+**Findings**
+- Frontend columns: `src/components/DataTableColumns/occupancyReportColumns.jsx` (Building, Flat, Occupied, Vacant, Occupancy %, Expected Occupied Rent, Vacancy Rent Value, Total Potential Rent, Received Rent, Other Received).
+- Backend: `OccupancyReportService` computes `ExpectedOccupiedRent`, `VacancyRentValue`, `TotalPotentialRent`, `ReceivedRent` (income type Rent only), `OtherReceived` (Maintenance + Water + Others). The XLSX export has its own header list. No variance value exists.
+
+**To do:** rename "Received Rent" → "Received in bank"; move "Total Potential Rent" into the "Expected Occupied Rent" position; replace "Other Received" with Variance; same in the summary and the XLSX export.
+
+**Work:** small (frontend columns + small backend change for variance and export headers).
+
+**Questions**
+- Is the variance Total Potential Rent − Received in bank? → **Recommend: yes** ("Expected Occupied" is removed, so Total Potential is the only expected figure left on screen).
+- Does "Received in bank" mean bank-type payments only, or all rent received under a new name? → **Recommend: all rent received, renamed only.** Filtering by payment method would hide cash rent and inflate the variance.
+
+---
+
+## R3-02 — Water tankers report (Batch I)
+
+**Client:** point 2 (second report).
+
+**Findings**
+- Tanker expenses are expense head "Supplemental Water Supply", item "Water Tanker" (`Application/Common/ReferenceData/ReferenceLists.cs`).
+- `ExpenseRecord` already stores `TankerNumber`, `TimeOfDelivery`, `DeliveryDriverName`, `ManagerInAttendance`, `LitersFilled`. There is no preset report or export for them (`ReportsController` has income, expenses, stats and export only).
+
+**To do:** new report (date range) listing tanker expenses with those fields + amount, with XLSX export.
+
+**Work:** small to medium. **Questions:** none.
+
+---
+
+## R3-03 — Lease start date on each apartment (Batch J)
+
+**Client:** point 5.
+
+**Findings**
+- `Apartment` has no such field. The only lease dates are on `Tenant` (`LeaseStartDate` / `LeaseEndDate`).
+- The occupancy report counts every day before the first lease as vacant and values it at the flat's current `ExpectedRent` (`OccupancyReportService.ComputeVacancyRent`).
+- Income Add/Edit (`IncomeRecordService`) and bulk upload have no date-vs-apartment check.
+
+**To do:** add a nullable `LeaseStartDate` to `Apartment` (**schema-only migration, needs approval**); add it to the apartment forms and bulk upload; reports skip days before it; block income before it on Add, Edit and bulk upload.
+
+**Work:** medium.
+
+**Questions**
+- What about income already recorded before a flat's lease start? → **Recommend:** leave existing records untouched (hard rule: no prod data changes) and block only new entries and edits. The field is optional; a flat without it behaves as today.
+
+---
+
+## R3-04 — Dated rent / maintenance / water per flat (Batch K)
+
+**Client:** point 1.
+
+**Findings**
+- Partly built: `ApartmentChargeHistory` (Rent / Maintenance / Water with `EffectiveFrom` / `EffectiveTo`, migration `AddApartmentChargeHistory`) and a view-only "charge history" table on the apartment details page (`ApartmentChargeHistory.jsx`, `GET api/apartment/{id}/charge-history`).
+- Dates are automatic: the first row is dated the apartment's `CreatedAt`, later rows are dated "today" when the apartment's charges are edited (`ApartmentService.ApplyChargeHistoryChangeAsync`). **Past ranges (2025) cannot be entered.**
+- **The occupancy report does not read this history at all.** Occupied days use the tenant's rent (`TenantRentHistory` / `Tenant.MonthlyRent`); vacant days use the flat's *current* `ExpectedRent` (or the previous tenant's rent for a gap between two leases).
+
+**To do:** add/edit/delete dated ranges (API + UI) with overlap/gap checks; a bulk upload for the 2025 back-entry (client staff enter the data themselves; we never enter prod data); the occupancy report uses the rate that applied on each day.
+
+**Work:** medium to large; the report calculation change is the delicate part.
+
+**Questions**
+- Should "expected rent" in reports be the flat's dated rent for every day, or should occupied days keep the tenant's actual rent? → **Recommend: the flat's dated rent for every day** (matches "expected rent of an apartment during that range" and gives one clear expected figure for the variance).
+- How far back do the old rents go, and are they entered screen by screen or from Excel? → **Recommend: an Excel bulk upload**, same style as the existing ones.
+
+---
+
+## R3-05 — Variance report (Batch L)
+
+**Client:** point 2 (first report).
+
+**Findings:** no such report. The pieces exist: the expected-rent calculation (occupancy report) and received income (`IncomeRecord`, Paid/Partial).
+
+**To do:** new report per flat for a date range: expected rent, received rent, difference; XLSX export. **Build after Batches J and K**, otherwise the expected figures are wrong.
+
+**Work:** medium (mostly reuse; depends on J and K).
+
+**Questions**
+- Rent only, or rent + maintenance + water? → **Recommend: rent only to start**; maintenance and water can be added as extra columns later.
+
+---
+
+## R3-06 — Sorting on every column (Batch M)
+
+**Client:** point 3.
+
+**Findings**
+- The shared `DataTable.jsx` has `enableSorting: false`; `CommonTable.jsx` shows a decorative chevron only. About 15 list screens are affected.
+- Lists are **paged on the server**, and **no list endpoint accepts a sort parameter**. Browser-only sorting would sort just the current page, which is misleading.
+
+**To do:** sort parameters on every list endpoint, then clickable sortable headers in the shared table.
+
+**Work:** large (simple but repetitive, backend + frontend).
+
+**Questions**
+- Every table, or the main lists and reports first? → **Recommend: main lists and reports first** (Income, Expenses, Apartments, Tenants, Occupancy, the new reports), then the rest, in smaller releases.

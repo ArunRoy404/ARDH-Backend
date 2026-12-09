@@ -1,0 +1,181 @@
+ARDH - ROUND 3 CLIENT CHANGES (client message 2026-12-09)
+Analysis and questions, least work to most.
+Details: ISSUES.md (Round 3) and STATUS.md (Batches H-M).
+===================================
+
+1. OCCUPANCY REPORT COLUMN CHANGES  (R3-01, Batch H)
+----------------------------------
+a. What it is:
+   Rename and rearrange columns in the occupancy report.
+
+b. What to do:
+   - Rename "Received Rent" to "Received in bank".
+   - Move "Total Potential Rent" into the "Expected Occupied Rent" position.
+   - Replace "Other Received" with a Variance column.
+   - Make the same changes in the Excel export.
+
+c. Work:
+   Small. Frontend column file, plus a small backend change for the
+   variance value and export headers.
+
+d. Client's words:
+   "In occupancy report change column names and adjust column indexes...
+   Replace 'Expected Occupied rent' col index with 'Total potential Rent'.
+   Received Rent col name change to 'Received in bank'. Replace last
+   column 'Other' with variance..."
+
+e. Questions:
+   Question 1: Is the variance Total Potential Rent - Received in bank?
+   Recommendation: Yes. "Expected Occupied" is being removed, so Total
+   Potential is the only expected figure left on screen.
+
+   Question 2: Does "Received in bank" mean only bank-type payments, or
+   all rent received under a new name?
+   Recommendation: Keep all rent received and just rename the column.
+   Filtering by payment method would hide cash rent and make the
+   variance look worse than it is.
+
+
+2. WATER TANKERS REPORT  (R3-02, Batch I)
+-----------------------
+a. What it is:
+   A report listing every water tanker expense in a date range.
+
+b. What to do:
+   Filter expenses by head "Supplemental Water Supply" / item "Water
+   Tanker" and show the tanker details already stored (tanker no.,
+   delivery time, driver, litres, amount). Add an Excel export.
+
+c. Work:
+   Small to medium. All the data already exists; this is a new report
+   endpoint and screen.
+
+d. Client's words:
+   "Water tankers report (pull from expenses - all expense water tanker
+   entries for a date ranges)"
+
+e. Questions:
+   None.
+
+
+3. LEASE START DATE ON EACH APARTMENT  (R3-03, Batch J)
+-------------------------------------
+a. What it is:
+   A new date on each flat, the day ARDH took it over.
+
+b. What to do:
+   - Add the field to the apartment, with a schema-only migration that
+     needs approval.
+   - Show it on the add and edit forms.
+   - Occupancy and other reports ignore days before this date.
+   - Block income before this date in add, edit and bulk upload.
+
+c. Work:
+   Medium. Touches apartments, income validation, bulk upload and the
+   report calculations.
+
+d. Client's words:
+   "Add lease start field in each apartment, this date should be
+   considered for calculation of occupancy and other reports for that
+   apartment, and no entry of income against this apartment should be
+   allowed before this date."
+
+e. Questions:
+   Question 1: What about income already recorded before a flat's lease
+   start date?
+   Recommendation: Keep existing records untouched, because we never
+   change production data, and block only new entries and edits. Lease
+   start stays optional, and a flat without it behaves as it does today
+   until staff fill it in.
+
+
+4. DATED RENT / MAINTENANCE / WATER PER FLAT  (R3-04, Batch K)
+--------------------------------------------
+a. What it is:
+   Each flat's charges stored by date range, including old 2025 rates,
+   and used by the reports.
+
+b. What to do:
+   - The charge-history table already exists, but its dates are set
+     automatically and the screen is view-only. Add add/edit/delete of
+     dated ranges (API + UI), with checks against overlaps and gaps.
+   - Add a bulk upload for the 2025 back-entry. Client staff enter the
+     data themselves.
+   - Change the occupancy report to use the rate that applied on each
+     day. Today it uses the flat's current rent for vacant days.
+
+c. Work:
+   Medium to large. The calculation change is the delicate part.
+
+d. Client's words:
+   "Rental/maintenance/waterCharges per apartment to be configured in
+   date ranges - and occupancy report should take the expected rent of an
+   apartment during that range only for reporting... we need help with
+   entry of old rents per flat in specific dates (I need provision of
+   this in system for future also)"
+
+e. Questions:
+   Question 1: In the reports, should "expected rent" be the flat's dated
+   rent for every day, or should occupied days still use the tenant's
+   actual rent?
+   Recommendation: The flat's dated rent for every day. That's what they
+   described ("expected rent of an apartment during that range"), and it
+   gives one clear expected figure for the variance.
+
+   Question 2: How far back do the old rents go, and will staff enter
+   them screen by screen or from an Excel sheet?
+   Recommendation: An Excel bulk upload in the same style as the
+   existing ones. Many flats with several ranges each would be slow to
+   enter by hand.
+
+
+5. VARIANCE REPORT  (R3-05, Batch L)
+------------------
+a. What it is:
+   Per flat, for a date range: expected rent, received rent, and the
+   difference.
+
+b. What to do:
+   Build a new report, with export, that reuses the expected-rent
+   calculation and the received income. Build it AFTER items 3 and 4,
+   otherwise the expected figures will be wrong.
+
+c. Work:
+   Medium. Mostly reuse, but it depends on items 3 and 4.
+
+d. Client's words:
+   "Variance report (for specific dates ranges, what is the expected rent
+   per flat, what is the received rent, what is the difference)"
+
+e. Questions:
+   Question 1: Should it cover rent only, or rent + maintenance + water?
+   Recommendation: Rent only to start, matching their wording.
+   Maintenance and water can be added as extra columns later if they
+   want.
+
+
+6. SORTING ON EVERY COLUMN  (R3-06, Batch M)
+--------------------------
+a. What it is:
+   Click any column header to sort, on every table.
+
+b. What to do:
+   Lists are paged on the server, and no API accepts a sort parameter
+   today. Add sort support to every list endpoint (about 15), then turn
+   on clickable sortable headers in the shared table. Sorting only in the
+   browser would sort just the current page and mislead them.
+
+c. Work:
+   Large. Not hard, but repetitive across every screen, backend and
+   frontend.
+
+d. Client's words:
+   "All tables shown should have a sorting option per column"
+
+e. Questions:
+   Question 1: Every table in the app, or only the main lists and
+   reports?
+   Recommendation: Do the main lists and reports first (Income,
+   Expenses, Apartments, Tenants, Occupancy and the new reports), then
+   the rest. That gets the most-used screens done sooner and cuts the
+   largest item into smaller releases.

@@ -11,7 +11,7 @@ Details of each issue (root cause, evidence, agreed solution) live in [ISSUES.md
 Implementation specs (handed to Codex) will live in [specs/](specs/).
 Production deployments are logged in [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md).
 
-_Last updated: 2026-12-01 — **Production moved to Dokploy** (VPS reinstalled; `main` with Batches A–G deployed; data and files restored and verified table by table). SMTP set up by the client 2026-12-02 (test email succeeded). Details: [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
+_Last updated: 2026-12-09 — **Round 3 client change requests analyzed** (Batches H–M, waiting for client answers). Earlier: 2026-12-01 — **Production moved to Dokploy** (VPS reinstalled; `main` with Batches A–G deployed; data and files restored and verified table by table). SMTP set up by the client 2026-12-02 (test email succeeded). Details: [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
 
 ---
 
@@ -60,6 +60,19 @@ Statuses: `Open` → `Analyzed` → `Designed` → `Building` → `In review` �
 | S-02 | **Security:** `LoggingMiddleware` logs every `/api` request and response body (sign-in passwords, admin/delete passwords, password changes), production included. Found 2026-12-01 in the G1 review. G1 excludes only `/api/settings/smtp` | Backend | **Open**: not designed yet | Log bodies only in Development, or redact password/token fields; fix together with S-01 |
 | G-UX | Email (SMTP) tab: per-field save is easy to miss (client typed values, clicked Test connection, got "Host is required…" because nothing was saved). Idea: one "Save all" with a single admin-password prompt, and/or Test connection using the on-screen values (the backend already accepts them) | Frontend | **Open**: idea only, developer to decide | — |
 | F-D | Frontend tidy-up (hook order, nested logout button, unused CSS/imports) | Frontend | **Done, on `roy`, not deployed** (`31b102f`) | Next release |
+
+### Round 3 — client change requests (message 2026-12-09)
+
+All five points are **change requests, not bugs**. Analysis, client's words, questions and recommendations: [ISSUES.md → Round 3](ISSUES.md#round-3--client-change-requests-2026-12-09). Copy-paste version for the client questions: [CLIENT_QUESTIONS_ROUND3.txt](CLIENT_QUESTIONS_ROUND3.txt). Batches ordered least work → most work; **L needs J and K first.**
+
+| ID | Batch | Change | Repo(s) | Work | Status | Next step |
+|---|---|---|---|---|---|---|
+| R3-01 | **H** | Occupancy report columns: "Received in bank", Total Potential Rent moved, Variance replaces "Other" (client point 4) | Backend + Frontend | Small | **Analyzed** | Client answers (variance formula; meaning of "Received in bank") |
+| R3-02 | **I** | Water tankers report: tanker expenses for a date range + export (client point 2) | Backend + Frontend | Small–medium | **Analyzed**, no questions | Write prompt |
+| R3-03 | **J** | Lease start date on each apartment; reports ignore earlier days; income before it blocked (client point 5). Schema-only migration (needs approval) | Backend + Frontend | Medium | **Analyzed** | Client answer (existing income before lease start); migration approval |
+| R3-04 | **K** | Dated rent / maintenance / water per flat (editable ranges, 2025 back-entry by bulk upload), used by the occupancy report (client point 1). `ApartmentChargeHistory` exists but is auto-dated, view-only and unused by reports | Backend + Frontend | Medium–large | **Analyzed** | Client answers (expected = flat rent for all days?; Excel back-entry) |
+| R3-05 | **L** | Variance report: expected vs received rent per flat, date range (client point 2). After J + K | Backend + Frontend | Medium | **Analyzed** | Client answer (rent only?) |
+| R3-06 | **M** | Sorting on every column. Lists are server-paged and no API sorts today, so backend sort on every list endpoint (client point 3) | Backend + Frontend | Large | **Analyzed** | Client answer (all tables, or main ones first?) |
 
 ---
 
@@ -164,6 +177,7 @@ Original notes (all resolved by Batches A–D):
 
 | Date | Change |
 |---|---|
+| 2026-12-09 | **Round 3 client message analyzed** (five change requests, not bugs): R3-01…R3-06 planned as Batches H–M, least work first (H occupancy columns, I water tankers report, J apartment lease start, K dated charges, L variance report, M column sorting). Found: `ApartmentChargeHistory` exists but is auto-dated, view-only and not used by the occupancy report; no list API supports sorting. Client questions with recommendations in [CLIENT_QUESTIONS_ROUND3.txt](CLIENT_QUESTIONS_ROUND3.txt). Next: client answers. |
 | 2026-12-05 | **Missing-file audit** of the 2026-12-01 backup: 41 of 175 file links missing (3 AMC contract PDFs + 38 September bulk-upload history files), all lost on 2026-10-02 before R-01. The 2026-12-01 check had missed the contracts; deployment log corrected. Production volumes verified (49 / 76 / 83 files). Client asked to re-upload the 3 PDFs. |
 | 2026-12-03 | Wipe/seed run on the test server (`srv2026468`): production copy replaced by dummy data, `/root/ardh-restore` deleted. `test-wipe.sh`, `test-seed.sh`, `test-seed.sql` removed from the repo (one-off; still in git history at `dadc7e2`). |
 | 2026-12-03 | **Test-server dummy data**: `deploy/dokploy/test-wipe.sh` (drops `ArdhDb`, empties upload folders; refuses on `api.ardh.co.in`, asks for the host) and `test-seed.sh` + `test-seed.sql` (empty DB only: admin `admin@techreion.com` + 3 role logins `@example.com`, 2 buildings, 10 flats, 8 tenants, vendors, equipment, AMC, maintenance, ~6 months income/expenses, 37 dummy PDF attachments). Manual only, nothing runs on deploy. Tested locally: wipe, seed, sign-in for all roles, list screens, dashboard, occupancy report, all 37 PDFs served and valid (qpdf), both production guards. Production not touched. |
