@@ -1,0 +1,33 @@
+ARDH - ROUND 3 CHANGES: CLIENT REPLY
+(your message of 9 December 2026)
+Each item is added here as it is completed.
+===================================
+
+
+1. OCCUPANCY REPORT - COLUMN CHANGES
+------------------------------------
+
+What changed:
+   - "Received Rent" is now called "Received in bank".
+   - "Total Potential Rent" and "Expected Occupied Rent" have swapped
+     places. Both columns are still shown.
+   - The last column "Other Received" has been replaced by "Variance".
+   - The same changes apply to the summary boxes at the top, the
+     mobile view and the Excel export.
+
+What it does:
+   - Variance = Expected Occupied Rent - Received in bank, for each
+     flat and in total.
+   - A red amount means less rent was received than expected.
+     A green amount means more was received than expected.
+   - "Expected Occupied Rent" now sits right next to "Received in
+     bank", so the two figures behind the variance are side by side.
+
+Note:
+   - "Received in bank" shows all rent received for the flat in the
+     selected dates, whatever the payment method (bank, cash, cheque,
+     Nestaway). Only the column name has changed.
+   - Maintenance, water and other income no longer appear in this
+     report. You can still see them on the Income screen.
+   - If you would like the variance calculated differently, or bank
+     payments only, let us know. It is a quick change.
