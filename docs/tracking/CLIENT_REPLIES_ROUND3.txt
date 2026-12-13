@@ -57,3 +57,33 @@ Note:
      head will not appear.
    - It opens on the current month. Change the dates to see any period.
    - Anyone who can see Expenses can see this report.
+
+
+3. ARDH LEASE START DATE ON EACH FLAT
+-------------------------------------
+
+What changed:
+   - Each flat has a new optional field, "ARDH Lease Start": the day
+     ARDH took the flat over from the owner.
+   - You can set it when adding or editing a flat. It is shown on the
+     flat's details page and in the apartments Excel export.
+   - The apartments bulk-upload template has a new optional last column
+     "LeaseStartDate" (format YYYY-MM-DD).
+
+What it does:
+   - New income for a flat cannot be dated before its lease start. The
+     date picker will not allow an earlier date, and the system shows a
+     clear message if one is entered.
+   - The occupancy report only counts days from the lease start
+     onwards. Earlier days are counted as neither occupied nor vacant.
+     A flat whose lease starts after the selected period is left out.
+
+Note:
+   - The field is optional. Until you fill it in for a flat, that flat
+     works exactly as before.
+   - Income already recorded before the lease start is not changed or
+     removed. You can still edit those entries (amount, status, notes).
+     Only moving them to a date or flat before the lease start is
+     blocked.
+   - Tenants are not affected by this date.
+   - Older bulk-upload Excel files without the new column still work.
