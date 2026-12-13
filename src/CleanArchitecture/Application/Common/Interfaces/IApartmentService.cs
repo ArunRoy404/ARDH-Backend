@@ -18,7 +18,9 @@ public interface IApartmentService
         Guid? ownerId,
         string? apartmentType,
         string? status,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null);
 
     Task<ApartmentViewModel> GetById(Guid id, CancellationToken cancellationToken);
 
@@ -28,7 +30,9 @@ public interface IApartmentService
         Guid? ownerId,
         string? apartmentType,
         string? status,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null);
 
     Task Create(ApartmentCreateRequest request, CancellationToken cancellationToken);
     Task Update(Guid id, ApartmentUpdateRequest request, CancellationToken cancellationToken);

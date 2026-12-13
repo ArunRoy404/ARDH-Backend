@@ -27,6 +27,7 @@ public class ExpensesController(IExpenseRecordService expenseRecordService, IUni
     /// [EX-01] Retrieves all expense records with support for pagination, search, and filters.
     /// </summary>
     /// <remarks>
+    /// sortBy allowed: category, summary, amount, building, vendor, date, status. sortDir: asc (default) or desc.
     /// Filter values (exact):
     ///   category = Utility | Operational | Maintenance | Tax | Capital
     ///   status = Draft | PendingPayment | Paid
@@ -47,10 +48,11 @@ public class ExpensesController(IExpenseRecordService expenseRecordService, IUni
         [FromQuery] Guid? apartmentId = null,
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null)
     {
         var result = await _expenseRecordService.GetPaginated(
-            page, pageSize, search, category, status, nature, buildingId, vendorId, apartmentId, startDate, endDate, cancellationToken);
+            page, pageSize, search, category, status, nature, buildingId, vendorId, apartmentId, startDate, endDate, cancellationToken, sortBy: sortBy, sortDir: sortDir);
         return Ok(result);
     }
 
@@ -199,6 +201,7 @@ public class ExpensesController(IExpenseRecordService expenseRecordService, IUni
     /// [EX-07] Exports all filtered expense records to an XLSX file.
     /// </summary>
     /// <remarks>
+    /// sortBy allowed: category, summary, amount, building, vendor, date, status. sortDir: asc (default) or desc.
     /// Filter values (exact):
     ///   category = Utility | Operational | Maintenance | Tax | Capital
     ///   status = Draft | PendingPayment | Paid
@@ -216,10 +219,11 @@ public class ExpensesController(IExpenseRecordService expenseRecordService, IUni
         [FromQuery] Guid? vendorId = null,
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null)
     {
         var bytes = await _expenseRecordService.ExportToXlsx(
-            search, category, status, nature, buildingId, vendorId, startDate, endDate, cancellationToken);
+            search, category, status, nature, buildingId, vendorId, startDate, endDate, cancellationToken, sortBy: sortBy, sortDir: sortDir);
         return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "expense_records.xlsx");
     }
 }

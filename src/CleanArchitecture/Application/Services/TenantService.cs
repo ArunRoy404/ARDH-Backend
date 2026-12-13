@@ -15,7 +15,7 @@ using CleanArchitecture.Shared.Models.Apartment;
 
 namespace CleanArchitecture.Application.Services;
 
-public class TenantService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IActivityService activityService, INotificationService notificationService) : ITenantService
+public partial class TenantService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IActivityService activityService, INotificationService notificationService) : ITenantService
 {
     private readonly IUnitOfWork _unitOfWork = unitOfWork;
     private readonly ICurrentUser _currentUser = currentUser;
@@ -29,7 +29,9 @@ public class TenantService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IAc
         Guid? buildingId,
         Guid? apartmentId,
         TenantStatus? status,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null)
     {
         var tenants = await _unitOfWork.TenantRepository.GetAllAsync(x =>
             (!buildingId.HasValue || x.BuildingId == buildingId.Value) &&
@@ -57,7 +59,8 @@ public class TenantService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IAc
         }
 
         var totalCount = query.Count();
-        var pageEntities = query
+        var sorted = await SortRows(query, sortBy, sortDir);
+        var pageEntities = sorted
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();
@@ -114,7 +117,9 @@ public class TenantService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IAc
         Guid? buildingId,
         Guid? apartmentId,
         TenantStatus? status,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null)
     {
         var tenants = await _unitOfWork.TenantRepository.GetAllAsync();
         var buildings = await _unitOfWork.BuildingRepository.GetAllAsync();
@@ -153,7 +158,7 @@ public class TenantService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IAc
             );
         }
 
-        var list = query.ToList();
+        var list = (await SortRows(query, sortBy, sortDir)).ToList();
 
         var rows = new List<List<string>>();
         var headers = new List<string> { "BuildingName", "FlatNumber", "FullName", "Phone", "Email", "IdType", "IdNumber", "IdProofAttachmentUrl", "MoveInDate", "LeaseStartDate", "LeaseEndDate", "MonthlyRent", "SecurityDeposit", "EmergencyContactName", "EmergencyContactPhone", "Status", "Notes" };

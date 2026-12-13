@@ -17,7 +17,7 @@ using CleanArchitecture.Shared.Models.Apartment;
 
 namespace CleanArchitecture.Application.Services;
 
-public class IncomeRecordService(
+public partial class IncomeRecordService(
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
     INotificationService notificationService,
@@ -39,7 +39,9 @@ public class IncomeRecordService(
         DateTime? startDate,
         DateTime? endDate,
         CancellationToken cancellationToken,
-        Guid? ownerId = null)
+        Guid? ownerId = null,
+        string? sortBy = null,
+        string? sortDir = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -47,8 +49,8 @@ public class IncomeRecordService(
         var query = await GetFilteredRecords(search, incomeType, status, buildingId, apartmentId, ownerId, startDate, endDate);
 
         var totalItems = query.Count();
-        var pageEntities = query
-            .OrderByDescending(x => x.PaymentDate)
+        var sorted = await SortRows(query, sortBy, sortDir);
+        var pageEntities = sorted
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();
@@ -674,7 +676,9 @@ public class IncomeRecordService(
         DateTime? endDate,
         CancellationToken cancellationToken,
         Guid? apartmentId = null,
-        Guid? ownerId = null)
+        Guid? ownerId = null,
+        string? sortBy = null,
+        string? sortDir = null)
     {
         var query = await GetFilteredRecords(search, incomeType, status, buildingId, apartmentId, ownerId, startDate, endDate);
         var buildings = await _unitOfWork.BuildingRepository.GetAllAsync();
@@ -683,7 +687,7 @@ public class IncomeRecordService(
         var buildingMap = buildings.ToDictionary(b => b.Id, b => b.BuildingName);
         var apartmentMap = apartments.ToDictionary(a => a.Id, a => a.FlatNumber);
 
-        var list = query.OrderByDescending(x => x.PaymentDate).ToList();
+        var list = (await SortRows(query, sortBy, sortDir)).ToList();
 
         var rows = new List<List<string>>();
         var headers = new List<string> { "IncomeEntity", "IncomeType", "Amount", "BuildingName", "FlatNumber", "PaymentDate", "PaymentMethod", "TransactionReference", "Status", "Notes", "AttachmentUrl" };

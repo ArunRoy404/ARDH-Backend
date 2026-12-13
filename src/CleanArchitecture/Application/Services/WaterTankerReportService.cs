@@ -9,16 +9,17 @@ using CleanArchitecture.Shared.Models.WaterTanker;
 
 namespace CleanArchitecture.Application.Services;
 
-public class WaterTankerReportService(IUnitOfWork unitOfWork) : IWaterTankerReportService
+public partial class WaterTankerReportService(IUnitOfWork unitOfWork) : IWaterTankerReportService
 {
     private static readonly ReferenceLists.ExpenseHeadDefinition TankerHead =
         ReferenceLists.ExpenseHeads.Single(x => x.Head == "Supplemental Water Supply");
     private static readonly string TankerItem = TankerHead.Items.Single();
 
     public async Task<PaginatedList<WaterTankerReportItemViewModel>> GetWaterTankerReport(
-        Guid? buildingId, DateTime fromDate, DateTime toDate, int page, int pageSize, CancellationToken cancellationToken)
+        Guid? buildingId, DateTime fromDate, DateTime toDate, int page, int pageSize, CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         var records = await GetFilteredRecords(buildingId, fromDate, toDate);
+        records = (await SortRows(records, sortBy, sortDir)).ToList();
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
         var pageRecords = records.Skip((int)Math.Min((long)(page - 1) * pageSize, int.MaxValue)).Take(pageSize).ToList();
@@ -39,9 +40,10 @@ public class WaterTankerReportService(IUnitOfWork unitOfWork) : IWaterTankerRepo
     }
 
     public async Task<byte[]> ExportWaterTankerReportToXlsx(
-        Guid? buildingId, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken)
+        Guid? buildingId, DateTime fromDate, DateTime toDate, CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         var records = await GetFilteredRecords(buildingId, fromDate, toDate);
+        records = (await SortRows(records, sortBy, sortDir)).ToList();
         var items = await BuildItems(records);
         var culture = CultureInfo.InvariantCulture;
         var rows = new List<List<string>>

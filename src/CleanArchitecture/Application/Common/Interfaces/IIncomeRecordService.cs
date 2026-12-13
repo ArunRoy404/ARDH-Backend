@@ -22,7 +22,9 @@ public interface IIncomeRecordService
         DateTime? startDate,
         DateTime? endDate,
         CancellationToken cancellationToken,
-        Guid? ownerId = null);
+        Guid? ownerId = null,
+        string? sortBy = null,
+        string? sortDir = null);
 
     Task<IncomeRecordViewModel> GetById(Guid id, CancellationToken cancellationToken);
 
@@ -46,5 +48,7 @@ public interface IIncomeRecordService
         DateTime? endDate,
         CancellationToken cancellationToken,
         Guid? apartmentId = null,
-        Guid? ownerId = null);
+        Guid? ownerId = null,
+        string? sortBy = null,
+        string? sortDir = null);
 }

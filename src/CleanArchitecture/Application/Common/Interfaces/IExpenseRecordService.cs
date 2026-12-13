@@ -23,7 +23,9 @@ public interface IExpenseRecordService
         Guid? apartmentId,
         DateTime? startDate,
         DateTime? endDate,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null);
 
     Task<ExpenseRecordViewModel> GetById(Guid id, CancellationToken cancellationToken);
 
@@ -45,5 +47,7 @@ public interface IExpenseRecordService
         Guid? vendorId,
         DateTime? startDate,
         DateTime? endDate,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null);
 }

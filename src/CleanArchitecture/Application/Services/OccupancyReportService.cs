@@ -14,7 +14,7 @@ using CleanArchitecture.Shared.Models.Occupancy;
 
 namespace CleanArchitecture.Application.Services;
 
-public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportService
+public partial class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportService
 {
     private readonly IUnitOfWork _unitOfWork = unitOfWork;
 
@@ -25,16 +25,14 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
         DateTime toDate,
         int page,
         int pageSize,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         var allItems = await BuildReportItems(buildingId, apartmentId, fromDate, toDate);
 
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var pageItems = allItems
-            .OrderBy(x => x.BuildingName)
-            .ThenBy(x => x.FlatNumber)
+        var pageItems = SortOccupancy(allItems, sortBy, sortDir)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();
@@ -70,7 +68,7 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
         Guid? apartmentId,
         DateTime fromDate,
         DateTime toDate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         var items = await BuildReportItems(buildingId, apartmentId, fromDate, toDate);
 
@@ -79,7 +77,7 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
             new() { "BuildingName", "FlatNumber", "TotalReportDays", "OccupiedDays", "VacantDays", "OccupiedDuration", "VacantDuration", "TotalPotentialRent", "VacancyRentValue", "ExpectedOccupiedRent", "ReceivedInBank", "Variance" }
         };
 
-        foreach (var item in items.OrderBy(x => x.BuildingName).ThenBy(x => x.FlatNumber))
+        foreach (var item in SortOccupancy(items, sortBy, sortDir))
         {
             rows.Add(new List<string>
             {
@@ -103,9 +101,10 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
 
     public async Task<PaginatedList<VarianceReportItemViewModel>> GetVarianceReport(
         Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate,
-        int page, int pageSize, CancellationToken cancellationToken)
+        int page, int pageSize, CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         var items = await BuildVarianceItems(buildingId, apartmentId, fromDate, toDate);
+        items = SortVariance(items, sortBy, sortDir).ToList();
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
         return new PaginatedList<VarianceReportItemViewModel>(
@@ -129,9 +128,10 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
 
     public async Task<byte[]> ExportVarianceReportToXlsx(
         Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         var items = await BuildVarianceItems(buildingId, apartmentId, fromDate, toDate);
+        items = SortVariance(items, sortBy, sortDir).ToList();
         var rows = new List<List<string>>
         {
             new() { "Month", "BuildingName", "FlatNumber", "OccupiedDays", "ExpectedRent", "ReceivedRent", "Variance" }

@@ -32,7 +32,9 @@ public partial class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser curre
         Guid? ownerId,
         string? apartmentType,
         string? status,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null)
     {
         var apartments = await _unitOfWork.ApartmentRepository.GetAllAsync(x =>
             (!buildingId.HasValue || x.BuildingId == buildingId.Value) &&
@@ -62,7 +64,8 @@ public partial class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser curre
         }
 
         var totalCount = query.Count();
-        var pageEntities = query
+        var sorted = await SortRows(query, sortBy, sortDir);
+        var pageEntities = sorted
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();
@@ -123,7 +126,9 @@ public partial class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser curre
         Guid? ownerId,
         string? apartmentType,
         string? status,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null)
     {
         var apartments = await _unitOfWork.ApartmentRepository.GetAllAsync();
         var buildings = await _unitOfWork.BuildingRepository.GetAllAsync();
@@ -174,7 +179,7 @@ public partial class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser curre
             );
         }
 
-        var list = query.ToList();
+        var list = (await SortRows(query, sortBy, sortDir)).ToList();
 
         var rows = new List<List<string>>();
         var headers = new List<string> { "BuildingName", "OwnerName", "NestawayId", "FlatNumber", "Floor", "ApartmentType", "AreaSqft", "Bedrooms", "Bathrooms", "HasBalcony", "ParkingSlot", "ExpectedRent", "MaintenanceCharge", "WaterCharge", "Notes", "LeaseStartDate" };

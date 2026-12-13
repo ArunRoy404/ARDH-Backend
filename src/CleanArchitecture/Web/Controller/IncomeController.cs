@@ -26,6 +26,7 @@ public class IncomeController(IIncomeRecordService incomeRecordService, IUnitOfW
     /// [I-01] Retrieves all income records with support for pagination, search, and filters.
     /// </summary>
     /// <remarks>
+    /// sortBy allowed: type, amount, flat, building, date, method, status. sortDir: asc (default) or desc.
     /// ownerId filters by the flat's current owner; records without a flat do not match.
     /// startDate and endDate use whole-day bounds; endDate includes the whole day.
     /// All supplied filters are combined with AND.
@@ -44,11 +45,12 @@ public class IncomeController(IIncomeRecordService incomeRecordService, IUnitOfW
         [FromQuery] Guid? ownerId = null,
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null)
     {
         var result = await _incomeRecordService.GetPaginated(
             page, pageSize, search, incomeType, status, buildingId, apartmentId, startDate, endDate, cancellationToken,
-            ownerId: ownerId);
+            ownerId: ownerId, sortBy: sortBy, sortDir: sortDir);
         return Ok(result);
     }
 
@@ -205,6 +207,7 @@ public class IncomeController(IIncomeRecordService incomeRecordService, IUnitOfW
     /// [I-08] Exports all filtered income records to an XLSX file.
     /// </summary>
     /// <remarks>
+    /// sortBy allowed: type, amount, flat, building, date, method, status. sortDir: asc (default) or desc.
     /// Uses the same filters as the income list, including apartmentId and ownerId (the flat's current owner).
     /// Records without a flat do not match ownerId. endDate includes the whole day; startDate starts at midnight.
     /// All supplied filters are combined with AND.
@@ -221,11 +224,12 @@ public class IncomeController(IIncomeRecordService incomeRecordService, IUnitOfW
         [FromQuery] Guid? ownerId = null,
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null)
     {
         var bytes = await _incomeRecordService.ExportToXlsx(
             search, incomeType, status, buildingId, startDate, endDate, cancellationToken,
-            apartmentId: apartmentId, ownerId: ownerId);
+            apartmentId: apartmentId, ownerId: ownerId, sortBy: sortBy, sortDir: sortDir);
         return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "income_records.xlsx");
     }
 }

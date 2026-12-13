@@ -15,7 +15,7 @@ public interface IOccupancyReportService
         DateTime toDate,
         int page,
         int pageSize,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null);
 
     Task<OccupancyReportSummaryViewModel> GetOccupancyReportSummary(
         Guid? buildingId,
@@ -29,10 +29,10 @@ public interface IOccupancyReportService
         Guid? apartmentId,
         DateTime fromDate,
         DateTime toDate,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null);
     Task<PaginatedList<VarianceReportItemViewModel>> GetVarianceReport(
         Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate,
-        int page, int pageSize, CancellationToken cancellationToken);
+        int page, int pageSize, CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null);
 
     Task<VarianceReportSummaryViewModel> GetVarianceReportSummary(
         Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate,
@@ -40,5 +40,5 @@ public interface IOccupancyReportService
 
     Task<byte[]> ExportVarianceReportToXlsx(
         Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null);
 }

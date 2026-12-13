@@ -16,7 +16,9 @@ public interface ITenantService
         Guid? buildingId,
         Guid? apartmentId,
         TenantStatus? status,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null);
 
     Task<TenantViewModel> GetById(Guid id, CancellationToken cancellationToken);
 
@@ -25,7 +27,9 @@ public interface ITenantService
         Guid? buildingId,
         Guid? apartmentId,
         TenantStatus? status,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null);
 
     Task Create(TenantCreateRequest request, CancellationToken cancellationToken);
     Task Update(Guid id, TenantUpdateRequest request, CancellationToken cancellationToken);

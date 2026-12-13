@@ -24,6 +24,9 @@ public class TenantController(ITenantService tenantService, ITenantMoveOutServic
     /// <summary>
     /// [T-01] Retrieves a paginated list of tenants with optional search and filters.
     /// </summary>
+    /// <remarks>
+    /// sortBy allowed: name, phone, building, flat, moveIn, rent, status. sortDir: asc (default) or desc.
+    /// </remarks>
     [HttpGet]
     [SwaggerResponse(200, "List of tenants retrieved successfully.", typeof(PaginatedList<TenantViewModel>))]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -34,15 +37,19 @@ public class TenantController(ITenantService tenantService, ITenantMoveOutServic
         [FromQuery] Guid? buildingId = null,
         [FromQuery] Guid? apartmentId = null,
         [FromQuery] TenantStatus? status = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null)
     {
-        var tenants = await _tenantService.GetPaginated(page, pageSize, search, buildingId, apartmentId, status, cancellationToken);
+        var tenants = await _tenantService.GetPaginated(page, pageSize, search, buildingId, apartmentId, status, cancellationToken, sortBy: sortBy, sortDir: sortDir);
         return Ok(tenants);
     }
 
     /// <summary>
     /// [T-06] Exports tenants to XLSX with the same filters as the list endpoint.
     /// </summary>
+    /// <remarks>
+    /// sortBy allowed: name, phone, building, flat, moveIn, rent, status. sortDir: asc (default) or desc.
+    /// </remarks>
     [HttpGet("download-xlsx")]
     [SwaggerResponse(200, "XLSX file containing filtered tenants.")]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -51,9 +58,10 @@ public class TenantController(ITenantService tenantService, ITenantMoveOutServic
         [FromQuery] Guid? buildingId = null,
         [FromQuery] Guid? apartmentId = null,
         [FromQuery] TenantStatus? status = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null)
     {
-        var bytes = await _tenantService.ExportToXlsx(search, buildingId, apartmentId, status, cancellationToken);
+        var bytes = await _tenantService.ExportToXlsx(search, buildingId, apartmentId, status, cancellationToken, sortBy: sortBy, sortDir: sortDir);
         return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "tenants.xlsx");
     }
 

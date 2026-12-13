@@ -22,6 +22,9 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
     /// and variance (expected occupied rent minus received rent).
     /// The range is clamped to today - future occupancy is never calculated.
     /// </summary>
+    /// <remarks>
+    /// sortBy allowed: building, flat, occupiedDuration, vacantDuration, occupancyRate, totalPotentialRent, vacancyRentValue, expectedOccupiedRent, receivedRent, variance. sortDir: asc (default) or desc.
+    /// </remarks>
     [HttpGet]
     [SwaggerResponse(200, "Occupancy report generated successfully.", typeof(PaginatedList<OccupancyReportItemViewModel>))]
     [SwaggerResponse(400, "Invalid date range.")]
@@ -34,9 +37,10 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
         [FromQuery] Guid? apartmentId = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null)
     {
-        var result = await _occupancyReportService.GetOccupancyReport(buildingId, apartmentId, fromDate, toDate, page, pageSize, cancellationToken);
+        var result = await _occupancyReportService.GetOccupancyReport(buildingId, apartmentId, fromDate, toDate, page, pageSize, cancellationToken, sortBy: sortBy, sortDir: sortDir);
         return Ok(result);
     }
 
@@ -65,6 +69,9 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
     /// [OR-03] Exports the occupancy report as an XLSX file with an optional flat filter.
     /// Includes received rent (shown as Received in bank) and variance (expected occupied rent minus received rent).
     /// </summary>
+    /// <remarks>
+    /// sortBy allowed: building, flat, occupiedDuration, vacantDuration, occupancyRate, totalPotentialRent, vacancyRentValue, expectedOccupiedRent, receivedRent, variance. sortDir: asc (default) or desc.
+    /// </remarks>
     [HttpGet("export")]
     [SwaggerResponse(200, "XLSX occupancy report exported and downloaded successfully.", typeof(FileResult))]
     [SwaggerResponse(400, "Invalid date range.")]
@@ -75,13 +82,17 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
         [FromQuery] DateTime toDate,
         [FromQuery] Guid? buildingId = null,
         [FromQuery] Guid? apartmentId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null)
     {
-        var bytes = await _occupancyReportService.ExportOccupancyReportToXlsx(buildingId, apartmentId, fromDate, toDate, cancellationToken);
+        var bytes = await _occupancyReportService.ExportOccupancyReportToXlsx(buildingId, apartmentId, fromDate, toDate, cancellationToken, sortBy: sortBy, sortDir: sortDir);
         return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "occupancy_report.xlsx");
     }
 
     /// <summary>Monthly rent variance for each flat, using the occupancy report's timeline and dated rent.</summary>
+    /// <remarks>
+    /// sortBy allowed: monthLabel, buildingName, flatNumber, occupiedDays, expectedRent, receivedRent, variance. sortDir: asc (default) or desc.
+    /// </remarks>
     [HttpGet("variance")]
     [SwaggerResponse(200, "Monthly variance report generated successfully.", typeof(PaginatedList<VarianceReportItemViewModel>))]
     [SwaggerResponse(400, "Invalid date range.")]
@@ -94,10 +105,11 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
         [FromQuery] Guid? apartmentId = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null)
     {
         return Ok(await _occupancyReportService.GetVarianceReport(
-            buildingId, apartmentId, fromDate, toDate, page, pageSize, cancellationToken));
+            buildingId, apartmentId, fromDate, toDate, page, pageSize, cancellationToken, sortBy: sortBy, sortDir: sortDir));
     }
 
     /// <summary>Totals across all matching flat/month rows, before pagination.</summary>
@@ -118,6 +130,9 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
     }
 
     /// <summary>Exports all monthly rent variance rows and their totals to XLSX.</summary>
+    /// <remarks>
+    /// sortBy allowed: monthLabel, buildingName, flatNumber, occupiedDays, expectedRent, receivedRent, variance. sortDir: asc (default) or desc.
+    /// </remarks>
     [HttpGet("variance/export")]
     [SwaggerResponse(200, "Monthly variance exported successfully.", typeof(FileResult))]
     [SwaggerResponse(400, "Invalid date range.")]
@@ -128,10 +143,11 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
         [FromQuery] DateTime toDate,
         [FromQuery] Guid? buildingId = null,
         [FromQuery] Guid? apartmentId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null)
     {
         var bytes = await _occupancyReportService.ExportVarianceReportToXlsx(
-            buildingId, apartmentId, fromDate, toDate, cancellationToken);
+            buildingId, apartmentId, fromDate, toDate, cancellationToken, sortBy: sortBy, sortDir: sortDir);
         return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "variance_report.xlsx");
     }
 }

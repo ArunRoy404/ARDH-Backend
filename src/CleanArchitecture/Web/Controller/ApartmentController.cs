@@ -24,6 +24,9 @@ public class ApartmentController(IApartmentService apartmentService, IUnitOfWork
     /// <summary>
     /// [AP-01] List all apartments with pagination, search, and filters.
     /// </summary>
+    /// <remarks>
+    /// sortBy allowed: flatNumber, nestawayId, apartmentType, floor, currentTenantName, expectedRent, status. sortDir: asc (default) or desc.
+    /// </remarks>
     [HttpGet]
     [SwaggerResponse(200, "List of apartments retrieved successfully.", typeof(PaginatedList<ApartmentViewModel>))]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -35,15 +38,19 @@ public class ApartmentController(IApartmentService apartmentService, IUnitOfWork
         [FromQuery] Guid? ownerId = null,
         [FromQuery] string? apartmentType = null,
         [FromQuery] string? status = null, // Filter by occupancy: "Occupied" or "Vacant"
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null)
     {
-        var apartments = await _apartmentService.GetPaginated(page, pageSize, search, buildingId, ownerId, apartmentType, status, cancellationToken);
+        var apartments = await _apartmentService.GetPaginated(page, pageSize, search, buildingId, ownerId, apartmentType, status, cancellationToken, sortBy: sortBy, sortDir: sortDir);
         return Ok(apartments);
     }
 
     /// <summary>
     /// [AP-06] Exports apartments to XLSX with the same filters as the list endpoint.
     /// </summary>
+    /// <remarks>
+    /// sortBy allowed: flatNumber, nestawayId, apartmentType, floor, currentTenantName, expectedRent, status. sortDir: asc (default) or desc.
+    /// </remarks>
     [HttpGet("download-xlsx")]
     [SwaggerResponse(200, "XLSX file containing filtered apartments.")]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -53,9 +60,10 @@ public class ApartmentController(IApartmentService apartmentService, IUnitOfWork
         [FromQuery] Guid? ownerId = null,
         [FromQuery] string? apartmentType = null,
         [FromQuery] string? status = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null, [FromQuery] string? sortDir = null)
     {
-        var bytes = await _apartmentService.ExportToXlsx(search, buildingId, ownerId, apartmentType, status, cancellationToken);
+        var bytes = await _apartmentService.ExportToXlsx(search, buildingId, ownerId, apartmentType, status, cancellationToken, sortBy: sortBy, sortDir: sortDir);
         return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "apartments.xlsx");
     }
 

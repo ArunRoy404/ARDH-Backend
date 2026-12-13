@@ -19,7 +19,7 @@ using CleanArchitecture.Shared.Models.Apartment;
 
 namespace CleanArchitecture.Application.Services;
 
-public class ExpenseRecordService(
+public partial class ExpenseRecordService(
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
     IActivityService activityService,
@@ -42,7 +42,9 @@ public class ExpenseRecordService(
         Guid? apartmentId,
         DateTime? startDate,
         DateTime? endDate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -71,8 +73,8 @@ public class ExpenseRecordService(
         }
 
         var totalItems = query.Count();
-        var pageEntities = query
-            .OrderByDescending(x => x.ExpenseDate)
+        var sorted = await SortRows(query, sortBy, sortDir);
+        var pageEntities = sorted
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();
@@ -600,7 +602,9 @@ public class ExpenseRecordService(
         Guid? vendorId,
         DateTime? startDate,
         DateTime? endDate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null)
     {
         var records = await _unitOfWork.ExpenseRecordRepository.GetAllAsync();
         var buildings = await _unitOfWork.BuildingRepository.GetAllAsync();
@@ -662,7 +666,7 @@ public class ExpenseRecordService(
             );
         }
 
-        var list = query.OrderByDescending(x => x.ExpenseDate).ToList();
+        var list = (await SortRows(query, sortBy, sortDir)).ToList();
 
         var rows = new List<List<string>>();
         var headers = new List<string> { "Category", "ExpenseHead", "SpecificItem", "VendorName", "Nature", "Amount", "Entity", "BuildingName", "FlatNumber", "ExpenseDate", "PaymentMethod", "Status", "Reference", "AttachmentUrl", "Description", "TankerNumber", "TimeOfDelivery", "DeliveryDriverName", "ManagerInAttendance", "LitersFilled" };
