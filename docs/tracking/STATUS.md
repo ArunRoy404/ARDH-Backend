@@ -68,6 +68,8 @@ Statuses: `Open` → `Analyzed` → `Designed` → `Building` → `In review` �
 
 ### Round 3 — client change requests (message 2026-12-09)
 
+**Release plan (2026-12-14):** finished batches stay on `roy` and go to the test server first. We finish as many batches as possible, then do **one** production release. **Before that release:** make sure no production data is lost. That means a fresh verified DB and file backup, every new migration schema-only and additive (no drops or data changes), and no volume or upload folder touched.
+
 All five points are **change requests, not bugs**. Analysis, client's words, questions and recommendations: [ISSUES.md → Round 3](ISSUES.md#round-3--client-change-requests-2026-12-09). Copy-paste version for the client questions: [CLIENT_QUESTIONS_ROUND3.txt](CLIENT_QUESTIONS_ROUND3.txt). Batches ordered least work → most work; **L needs J and K first.**
 
 | ID | Batch | Change | Repo(s) | Work | Status | Next step |
