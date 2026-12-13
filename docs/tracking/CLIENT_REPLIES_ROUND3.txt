@@ -178,4 +178,25 @@ Note:
    - Buildings, Notifications, Deleted History and the activity feed
      are shown as cards or lists, not tables, so they have no column
      headings to sort.
-   - On the Reports page the "Tenant" column cannot be sorted for now.
+
+
+7. REPORTS PAGE - TENANT COLUMN FIXED
+-------------------------------------
+
+What changed:
+   - On the Reports page (Income), the "Tenant" column was always empty.
+     It now shows the tenant's name.
+
+What it does:
+   - For each payment, it shows the tenant whose lease covered that
+     flat on the payment date. For example, if Ravi lived in flat 101
+     until June and Priya moved in from July, a March payment shows
+     Ravi and an August payment shows Priya.
+   - The column can be sorted like the others.
+
+Note:
+   - A payment dated when no lease covered the flat (for example while
+     it was empty) shows "-".
+   - The name comes from the tenant records, so it is only as accurate
+     as the lease start and end dates entered for each tenant.
+   - Nothing was changed in your saved data.
