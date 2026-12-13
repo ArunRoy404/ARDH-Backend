@@ -10,7 +10,8 @@ a. What it is:
 
 b. What to do:
    - Rename "Received Rent" to "Received in bank".
-   - Move "Total Potential Rent" into the "Expected Occupied Rent" position.
+   - Swap the positions of "Total Potential Rent" and "Expected Occupied
+     Rent" (both stay).
    - Replace "Other Received" with a Variance column.
    - Make the same changes in the Excel export.
 
@@ -25,9 +26,11 @@ d. Client's words:
    column 'Other' with variance..."
 
 e. Questions:
-   Question 1: Is the variance Total Potential Rent - Received in bank?
-   Recommendation: Yes. "Expected Occupied" is being removed, so Total
-   Potential is the only expected figure left on screen.
+   Question 1: We will swap the positions of "Expected Occupied Rent" and
+   "Total Potential Rent" and keep both columns. Variance = Expected
+   Occupied Rent - Received in bank. Is that right?
+   Recommendation: Yes. This matches your wording ("variance between
+   Expected Occupied and total received in bank").
 
    Question 2: Does "Received in bank" mean only bank-type payments, or
    all rent received under a new name?

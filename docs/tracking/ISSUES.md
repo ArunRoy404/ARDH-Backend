@@ -298,12 +298,12 @@ Ordered least work → most work. Each item is planned as its own batch (H–M, 
 - Frontend columns: `src/components/DataTableColumns/occupancyReportColumns.jsx` (Building, Flat, Occupied, Vacant, Occupancy %, Expected Occupied Rent, Vacancy Rent Value, Total Potential Rent, Received Rent, Other Received).
 - Backend: `OccupancyReportService` computes `ExpectedOccupiedRent`, `VacancyRentValue`, `TotalPotentialRent`, `ReceivedRent` (income type Rent only), `OtherReceived` (Maintenance + Water + Others). The XLSX export has its own header list. No variance value exists.
 
-**To do:** rename "Received Rent" → "Received in bank"; move "Total Potential Rent" into the "Expected Occupied Rent" position; replace "Other Received" with Variance; same in the summary and the XLSX export.
+**To do:** rename "Received Rent" → "Received in bank"; swap the positions of "Total Potential Rent" and "Expected Occupied Rent" (both kept); replace "Other Received" with Variance (Expected Occupied Rent − Received in bank, pending client confirmation); same in the summary and the XLSX export.
 
 **Work:** small (frontend columns + small backend change for variance and export headers).
 
 **Questions**
-- Is the variance Total Potential Rent − Received in bank? → **Recommend: yes** ("Expected Occupied" is removed, so Total Potential is the only expected figure left on screen).
+- Is the variance Expected Occupied Rent − Received in bank, with "Expected Occupied Rent" and "Total Potential Rent" swapping positions (both kept)? → **Recommend: yes.** The client wrote "variance between Expected Occupied and total received in bank", and "replace col index" reads as swapping the positions, not removing a column. _(Corrected 2026-12-13: the first version assumed Expected Occupied was removed and proposed Total Potential − Received, which contradicts the client's wording.)_
 - Does "Received in bank" mean bank-type payments only, or all rent received under a new name? → **Recommend: all rent received, renamed only.** Filtering by payment method would hide cash rent and inflate the variance.
 
 ---

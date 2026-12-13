@@ -32,6 +32,11 @@ Production steps for every release: **back up the prod DB first**, then deploy, 
 
 **Testing rule (2026-11-30):** no browser / visual / screenshot testing by AI agents (token cost). Claude does a careful code-level review plus build/lint and lists the screens to check; the developer or client does the visual checks.
 
+**Per-batch routine (from Round 3, 2026-12-13):**
+- Before each batch, show the developer a brief: title, the client's questions, and the recommended solution with the reason. Start only after the go-ahead.
+- Before and during the build, trace every connected module in the code (for example, a field change affects the bulk upload template and validators; a table column change affects the Excel export and summary). These go into the Codex prompt and are checked in review.
+- After one or more batches are done, add the client reply to `CLIENT_REPLIES_ROUND3.txt`. For each batch: serial number and title, then what changed, what it does, and a note for the client. Plain text, organized and spaced, neither too long nor too short.
+
 **Order rule:** fastest/easiest fixes first, so the client sees results early (see "Work order" below).
 
 **Client replies:** round 2 replies are kept in [CLIENT_REPLIES_ROUND2.txt](CLIENT_REPLIES_ROUND2.txt), updated as each issue progresses. Every time an issue is resolved, a short **non-technical** reply for the client is written in [CLIENT_REPLIES.txt](CLIENT_REPLIES.txt) — plain language, what changed and how to use it, no code or jargon.
@@ -67,7 +72,7 @@ All five points are **change requests, not bugs**. Analysis, client's words, que
 
 | ID | Batch | Change | Repo(s) | Work | Status | Next step |
 |---|---|---|---|---|---|---|
-| R3-01 | **H** | Occupancy report columns: "Received in bank", Total Potential Rent moved, Variance replaces "Other" (client point 4) | Backend + Frontend | Small | **Analyzed** | Client answers (variance formula; meaning of "Received in bank") |
+| R3-01 | **H** | Occupancy report columns: "Received in bank", Total Potential Rent and Expected Occupied Rent swap positions, Variance (Expected Occupied − Received in bank) replaces "Other" (client point 4; question corrected 2026-12-13) | Backend + Frontend | Small | **Analyzed** | Client answers (variance formula; meaning of "Received in bank") |
 | R3-02 | **I** | Water tankers report: tanker expenses for a date range + export (client point 2) | Backend + Frontend | Small–medium | **Analyzed**, no questions | Write prompt |
 | R3-03 | **J** | Lease start date on each apartment; reports ignore earlier days; income before it blocked (client point 5). Schema-only migration (needs approval) | Backend + Frontend | Medium | **Analyzed** | Client answer (existing income before lease start); migration approval |
 | R3-04 | **K** | Dated rent / maintenance / water per flat (editable ranges, 2025 back-entry by bulk upload), used by the occupancy report (client point 1). `ApartmentChargeHistory` exists but is auto-dated, view-only and unused by reports | Backend + Frontend | Medium–large | **Analyzed** | Client answers (expected = flat rent for all days?; Excel back-entry) |
@@ -177,6 +182,7 @@ Original notes (all resolved by Batches A–D):
 
 | Date | Change |
 |---|---|
+| 2026-12-13 | Batch H question corrected: the client asked for variance = **Expected Occupied** − Received in bank; "replace col index" read as swapping the two columns (both kept). ISSUES.md and CLIENT_QUESTIONS_ROUND3.txt updated. |
 | 2026-12-09 | **Round 3 client message analyzed** (five change requests, not bugs): R3-01…R3-06 planned as Batches H–M, least work first (H occupancy columns, I water tankers report, J apartment lease start, K dated charges, L variance report, M column sorting). Found: `ApartmentChargeHistory` exists but is auto-dated, view-only and not used by the occupancy report; no list API supports sorting. Client questions with recommendations in [CLIENT_QUESTIONS_ROUND3.txt](CLIENT_QUESTIONS_ROUND3.txt). Next: client answers. |
 | 2026-12-05 | **Missing-file audit** of the 2026-12-01 backup: 41 of 175 file links missing (3 AMC contract PDFs + 38 September bulk-upload history files), all lost on 2026-10-02 before R-01. The 2026-12-01 check had missed the contracts; deployment log corrected. Production volumes verified (49 / 76 / 83 files). Client asked to re-upload the 3 PDFs. |
 | 2026-12-03 | Wipe/seed run on the test server (`srv2026468`): production copy replaced by dummy data, `/root/ardh-restore` deleted. `test-wipe.sh`, `test-seed.sh`, `test-seed.sql` removed from the repo (one-off; still in git history at `dadc7e2`). |
