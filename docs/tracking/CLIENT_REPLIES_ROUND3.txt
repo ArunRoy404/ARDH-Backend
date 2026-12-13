@@ -152,3 +152,27 @@ Note:
      (expected rent can differ by a few paise because each month is
      rounded separately).
    - Rent only. Maintenance and water can be added later if you want.
+
+
+6. SORTING BY COLUMN (FIRST ROUND: MAIN SCREENS)
+------------------------------------------------
+
+What changed:
+   - On these screens you can now sort by clicking a column heading:
+     Income, Expenses, Apartments, Tenants, Occupancy Reports (both
+     tabs) and Water Tanker Report.
+   - On a phone, a small "Sort by" box appears above the list.
+
+What it does:
+   - First click sorts A to Z / lowest first (arrow up), second click
+     sorts Z to A / highest first (arrow down), third click returns to
+     the normal order.
+   - Sorting covers all records, not just the page you are looking at.
+     It goes back to page 1 when you change the sort.
+   - "Export" downloads the list in the same order you see.
+   - Flat numbers sort naturally (2, 10, 101). Empty values go last.
+
+Note:
+   - The remaining screens (Buildings, Owners, Vendors, Equipment,
+     Maintenance, AMC Contracts, Users and the history lists) will get
+     the same sorting in the next round.
