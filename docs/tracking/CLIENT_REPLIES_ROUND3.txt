@@ -87,3 +87,39 @@ Note:
      blocked.
    - Tenants are not affected by this date.
    - Older bulk-upload Excel files without the new column still work.
+
+
+4. RENT, MAINTENANCE AND WATER BY DATE RANGE
+-------------------------------------------
+
+What changed:
+   - On each flat's page, the "Charge History" tab can now be edited.
+     You can add, edit and delete date ranges for Rent, Maintenance
+     and Water (for example: Rent 30,000 from 01/01/2025 to 31/03/2025,
+     then 33,000 from 01/04/2025).
+   - A new "Bulk Upload Charge History" button on the Apartments page
+     lets you enter many ranges at once from Excel (useful for the 2025
+     rents). Download the template from the upload window.
+
+What it does:
+   - The occupancy report now uses the flat's own rent for each date:
+     both occupied and vacant days are valued at the rent that applied
+     on that day. Days not covered by any range use the flat's current
+     Expected Rent.
+   - Adding a new range without an end date automatically ends the
+     current range the day before.
+   - Changing the range that applies today also updates the flat's
+     Expected Rent / Maintenance / Water.
+
+Note:
+   - Because the report now uses the flat's rent instead of each
+     tenant's rent, the Expected Occupied Rent, Vacancy Rent Value,
+     Total Potential Rent and Variance figures can differ from before
+     for the same dates. Days and received amounts are unchanged.
+   - Ranges of the same type cannot overlap; the system tells you which
+     range is in the way. Gaps are allowed.
+   - Deleting a range needs the admin password and cannot be undone.
+   - A range that starts in the future does not change the flat's
+     Expected Rent field by itself when that date arrives; the report
+     already uses the range.
+   - Staff enter the old rents themselves. We do not change your data.
