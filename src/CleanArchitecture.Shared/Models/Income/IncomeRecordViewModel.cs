@@ -16,6 +16,7 @@ public class IncomeRecordViewModel
     public BuildingViewModel? Building { get; set; }
     public Guid? ApartmentId { get; set; }
     public string? FlatNumber { get; set; }
+    public string? TenantName { get; set; }
     public ApartmentViewModel? Apartment { get; set; }
     public DateTime PaymentDate { get; set; }
     public IncomePaymentMethod PaymentMethod { get; set; }

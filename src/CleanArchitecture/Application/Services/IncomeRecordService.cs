@@ -65,6 +65,9 @@ public partial class IncomeRecordService(
         var apartments = await _unitOfWork.ApartmentRepository.GetAllAsync(x => pageApartmentIds.Contains(x.Id));
         var users = await _unitOfWork.UserRepository.GetAllAsync(x => pageUserIds.Contains(x.Id));
 
+        var leases = await _unitOfWork.TenantRepository.GetAllAsync(x => pageApartmentIds.Contains(x.ApartmentId));
+        var leaseLookup = leases.ToLookup(x => x.ApartmentId);
+
         var buildingMap = buildings.ToDictionary(b => b.Id, b => b.BuildingName);
         var apartmentMap = apartments.ToDictionary(a => a.Id, a => a.FlatNumber);
         var userMap = users.ToDictionary(u => u.Id, u => u.Name);
@@ -79,6 +82,7 @@ public partial class IncomeRecordService(
             BuildingName = x.BuildingId.HasValue && buildingMap.TryGetValue(x.BuildingId.Value, out var bName) ? bName : null,
             ApartmentId = x.ApartmentId,
             FlatNumber = x.ApartmentId.HasValue && apartmentMap.TryGetValue(x.ApartmentId.Value, out var fNum) ? fNum : null,
+            TenantName = ResolveTenantName(x, leaseLookup),
             PaymentDate = x.PaymentDate,
             PaymentMethod = x.PaymentMethod,
             TransactionReference = x.TransactionReference,
@@ -92,6 +96,20 @@ public partial class IncomeRecordService(
         }).ToList();
 
         return new PaginatedList<IncomeRecordViewModel>(items, totalItems, page, pageSize);
+    }
+
+    private static string? ResolveTenantName(IncomeRecord record, ILookup<Guid, Tenant> leases)
+    {
+        if (!record.ApartmentId.HasValue) return null;
+
+        var paymentDay = record.PaymentDate.Date;
+        return leases[record.ApartmentId.Value]
+            .Where(x => x.LeaseStartDate.Date <= paymentDay &&
+                (!x.LeaseEndDate.HasValue || x.LeaseEndDate.Value.Date >= paymentDay))
+            .OrderByDescending(x => x.LeaseStartDate)
+            .ThenBy(x => x.Id)
+            .Select(x => x.FullName)
+            .FirstOrDefault();
     }
 
     private async Task<IQueryable<IncomeRecord>> GetFilteredRecords(
@@ -155,6 +173,11 @@ public partial class IncomeRecordService(
         var userMap = users.ToDictionary(u => u.Id, u => u.Name);
         var currentTenant = apartment != null && apartment.CurrentTenantId.HasValue ? await _unitOfWork.TenantRepository.FirstOrDefaultAsync(x => x.Id == apartment.CurrentTenantId.Value) : null;
 
+        var leases = record.ApartmentId.HasValue
+            ? await _unitOfWork.TenantRepository.GetAllAsync(x => x.ApartmentId == record.ApartmentId.Value)
+            : new List<Tenant>();
+        var leaseLookup = leases.ToLookup(x => x.ApartmentId);
+
         return new IncomeRecordViewModel
         {
             Id = record.Id,
@@ -208,6 +231,7 @@ public partial class IncomeRecordService(
                 CreatedBy = apartment.CreatedBy.HasValue && userMap.TryGetValue(apartment.CreatedBy.Value, out var acb) ? acb : null,
                 UpdatedBy = apartment.UpdatedBy.HasValue && userMap.TryGetValue(apartment.UpdatedBy.Value, out var aub) ? aub : null
             },
+            TenantName = ResolveTenantName(record, leaseLookup),
             PaymentDate = record.PaymentDate,
             PaymentMethod = record.PaymentMethod,
             TransactionReference = record.TransactionReference,

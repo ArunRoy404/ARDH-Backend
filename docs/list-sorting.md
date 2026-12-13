@@ -228,14 +228,14 @@ This endpoint has its own whitelist. It reuses income selectors and XLSX constru
 |---|---|
 | `type` | IncomeType (enum name) |
 | `amount` | Amount |
-| `tenant` | Apartment.CurrentTenantId -> Tenant.FullName |
+| `tenant` | Tenant.FullName from the lease covering IncomeRecord.PaymentDate (same as TenantName) |
 | `building` | Building.BuildingName |
 | `flat` | Apartment.FlatNumber (natural order) |
 | `date` | PaymentDate |
 | `method` | PaymentMethod (enum name) |
 | `status` | Status (enum name) |
 
-Tenant sorting resolves current tenants for all filtered apartments only when sorting `tenant`; missing tenants sort last. Existing income records have no historical tenant reference. The existing response has no `tenantName` property, so the current frontend Tenant cell remains blank; response shapes are preserved in M2. This sort does not add or infer a historical tenant association.
+Tenant sorting loads leases for all filtered flats only when sorting `tenant`. A lease matches when `LeaseStartDate.Date <= PaymentDate.Date` and its end is null or `LeaseEndDate.Date >= PaymentDate.Date`. Overlaps use the latest LeaseStartDate, then lowest tenant Id. Moved-out tenants remain eligible; the global filter excludes soft-deleted tenants. No flat or matching lease yields null, sorted last in both directions. Income list/detail responses now include nullable `tenantName` using this same rule; page mapping loads only that page's leases. XLSX columns remain unchanged; the Reports income export follows the corrected tenant sort when requested.
 
 ### Reports: expenses
 
