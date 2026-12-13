@@ -18,7 +18,8 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
 
     /// <summary>
     /// [OR-01] Generates the per-apartment occupancy report for a date range with an optional flat filter.
-    /// Includes occupied/vacant days, rent figures, received rent and other received income.
+    /// Includes occupied/vacant days, rent figures, received rent (shown as Received in bank)
+    /// and variance (expected occupied rent minus received rent).
     /// The range is clamped to today - future occupancy is never calculated.
     /// </summary>
     [HttpGet]
@@ -42,7 +43,7 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
     /// <summary>
     /// [OR-02] Retrieves occupancy totals for a date range with an optional flat filter.
     /// Includes occupied/vacant days, expected rent, vacancy rent value, total potential rent,
-    /// received rent and other received income.
+    /// received rent (shown as Received in bank) and variance (expected occupied rent minus received rent).
     /// </summary>
     [HttpGet("summary")]
     [SwaggerResponse(200, "Occupancy report summary retrieved successfully.", typeof(OccupancyReportSummaryViewModel))]
@@ -62,7 +63,7 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
 
     /// <summary>
     /// [OR-03] Exports the occupancy report as an XLSX file with an optional flat filter.
-    /// Includes received rent and other received income.
+    /// Includes received rent (shown as Received in bank) and variance (expected occupied rent minus received rent).
     /// </summary>
     [HttpGet("export")]
     [SwaggerResponse(200, "XLSX occupancy report exported and downloaded successfully.", typeof(FileResult))]

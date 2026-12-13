@@ -60,7 +60,7 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
             TotalVacancyRentValue = items.Sum(x => x.VacancyRentValue),
             TotalPotentialRent = items.Sum(x => x.TotalPotentialRent),
             TotalReceivedRent = items.Sum(x => x.ReceivedRent),
-            TotalOtherReceived = items.Sum(x => x.OtherReceived)
+            TotalVariance = items.Sum(x => x.Variance)
         };
     }
 
@@ -75,7 +75,7 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
 
         var rows = new List<List<string>>
         {
-            new() { "BuildingName", "FlatNumber", "TotalReportDays", "OccupiedDays", "VacantDays", "OccupiedDuration", "VacantDuration", "ExpectedOccupiedRent", "VacancyRentValue", "TotalPotentialRent", "ReceivedRent", "OtherReceived" }
+            new() { "BuildingName", "FlatNumber", "TotalReportDays", "OccupiedDays", "VacantDays", "OccupiedDuration", "VacantDuration", "TotalPotentialRent", "VacancyRentValue", "ExpectedOccupiedRent", "ReceivedInBank", "Variance" }
         };
 
         foreach (var item in items.OrderBy(x => x.BuildingName).ThenBy(x => x.FlatNumber))
@@ -89,11 +89,11 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
                 item.VacantDays.ToString(),
                 item.OccupiedDurationDisplay,
                 item.VacantDurationDisplay,
-                item.ExpectedOccupiedRent.ToString("F2"),
-                item.VacancyRentValue.ToString("F2"),
                 item.TotalPotentialRent.ToString("F2"),
+                item.VacancyRentValue.ToString("F2"),
+                item.ExpectedOccupiedRent.ToString("F2"),
                 item.ReceivedRent.ToString("F2"),
-                item.OtherReceived.ToString("F2")
+                item.Variance.ToString("F2")
             });
         }
 
@@ -138,12 +138,10 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
             x.ApartmentId != null && apartmentIds.Contains(x.ApartmentId.Value) &&
             (x.Status == IncomeStatus.Paid || x.Status == IncomeStatus.Partial) &&
             x.PaymentDate.Date >= rangeStart && x.PaymentDate.Date <= clampedTo &&
-            x.IncomeType != IncomeType.SecurityDeposit);
+            x.IncomeType == IncomeType.Rent);
         var incomeByApartment = incomeRecords
             .GroupBy(x => x.ApartmentId!.Value)
-            .ToDictionary(g => g.Key, g => (
-                ReceivedRent: g.Where(x => x.IncomeType == IncomeType.Rent).Sum(x => x.Amount),
-                OtherReceived: g.Where(x => x.IncomeType is IncomeType.Maintenance or IncomeType.WaterCharge or IncomeType.Others).Sum(x => x.Amount)));
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
 
         var buildingIds = apartments.Select(a => a.BuildingId).Distinct().ToList();
 
@@ -195,7 +193,8 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
 
             var (occupiedMonths, occupiedRemDays) = OccupancyCalculationHelper.GetCalendarDurationFromDayCount(rangeStart, occupiedDays);
             var (vacantMonths, vacantRemDays) = OccupancyCalculationHelper.GetCalendarDurationFromDayCount(rangeStart, vacantDays);
-            var (receivedRent, otherReceived) = incomeByApartment.GetValueOrDefault(apartment.Id);
+            var receivedRent = incomeByApartment.GetValueOrDefault(apartment.Id);
+            var roundedReceivedRent = Math.Round(receivedRent, 2, MidpointRounding.AwayFromZero);
 
             results.Add(new OccupancyReportItemViewModel
             {
@@ -211,8 +210,8 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
                 ExpectedOccupiedRent = roundedExpectedOccupiedRent,
                 VacancyRentValue = roundedVacancyRentValue,
                 TotalPotentialRent = roundedExpectedOccupiedRent + roundedVacancyRentValue,
-                ReceivedRent = Math.Round(receivedRent, 2, MidpointRounding.AwayFromZero),
-                OtherReceived = Math.Round(otherReceived, 2, MidpointRounding.AwayFromZero)
+                ReceivedRent = roundedReceivedRent,
+                Variance = roundedExpectedOccupiedRent - roundedReceivedRent
             });
         }
 

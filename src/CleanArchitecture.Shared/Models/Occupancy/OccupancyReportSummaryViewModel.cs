@@ -11,5 +11,5 @@ public class OccupancyReportSummaryViewModel
     public decimal TotalVacancyRentValue { get; set; }
     public decimal TotalPotentialRent { get; set; }
     public decimal TotalReceivedRent { get; set; }
-    public decimal TotalOtherReceived { get; set; }
+    public decimal TotalVariance { get; set; }
 }
