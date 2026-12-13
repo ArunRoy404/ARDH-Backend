@@ -46,6 +46,20 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 
 ## Entries (newest first)
 
+### 2026-12-13 (UTC) — Release: Round 3 (Batches H–M + R3-B1) — **DONE (backend verified; client to check screens)**
+- **Backup taken:** `/root/ardh-backups/2026-12-13-2059/` via `deploy/dokploy/backup.sh` — `BACKUP ... WITH CHECKSUM`, `RESTORE VERIFYONLY`: valid ("Backup complete and verified").
+- **Files backed up:** counts image 49 / document 95 / bulk-upload 86 (container = backup).
+- **Off-server copy:** `ardh-backup-2026-12-13-2059.tar.gz` (8 MB) → `C:\Users\ROY\Desktop\works\ardh-prod-backups\`; SHA256 `840303f9e6df866622312f7f7f3ae38fc5d90c66216483a1ec72914a761092ff` identical on server and PC. Cloud copy: developer to add.
+- **Read-only pre-check** (`docs/tracking/sql/prod-precheck-round3.sql`, SELECT only; grep confirmed no write statements; temp copies removed from server and container afterwards): no overlapping / doubled-open / reversed charge-history ranges. Counts before: apartments 19, income 434, expenses 821, tenants 50, charge history 73, migrations 34.
+- **Commits deployed** (Dokploy manual deploy from the techreion repo, auto-deploy off): backend `cbe6933` (code identical to `roy` `22c4c59`, which only adds the pre-check SQL); frontend `b5602b6`. Backend deployed and verified first, then frontend.
+- **Migrations applied:** `20261213184857_AddApartmentLeaseStartDate` only (one nullable `date` column `apartments.lease_start_date`; schema only, approved 2026-12-14).
+- **Backend checks:** `api` restarted and healthy; `db` container untouched ("Up 12 days", healthy); `api.ardh.co.in/healthz` Healthy (DB check Healthy); file counts after = before (49 / 95 / 86).
+- **Data check after (read-only):** apartments 19, income 434, expenses 821, tenants 50, charge history 73 — all identical to before; migrations 35 (+1 expected); flats with lease start 0 (new empty column).
+- **Manual DB changes (outside of code/migrations):** none.
+- **Verification:** server-side checks above. The developer has no production login, so the **client checks the changed screens** (list in `docs/tracking/CLIENT_REPLIES_ROUND3.txt`).
+- **Issues encountered:** removing the pre-check script inside the db container needed `docker exec -u root` (file copied in as root); resolved, both temp copies confirmed gone. No other issues.
+- **Keep:** `/root/ardh-backups/2026-12-13-2059/` and the `.tar.gz` (server + PC + cloud) until the client confirms Round 3 works.
+
 ### 2026-12-05 — Missing-file audit (3 contract PDFs reported missing; no deploy) — **DONE, client asked to re-upload**
 - **Trigger:** developer found `https://api.ardh.co.in/document/62c3fbc4-42c9-4697-8c32-8ace0a436b8c.pdf` returns 404 (Manne Power Solutions contract).
 - **Method:** `ardh-backup-2026-12-01-1430.tar.gz` restored into a throwaway local SQL Server 2022-CU28 container (removed afterwards). Every text column in every table scanned for file links: 175 links in 8 columns (`amc_contracts.document_link` 3, `buildings.ImageUrl` 1, `bulk_uploads.original_file_url` / `processed_file_url` 47 + 47, `income_records.attachment_url` 71, `settings.Fav` / `Icon` 1 + 1, `users.AvatarUrl` 4). All other file-like columns (expense, maintenance, tenant, equipment attachments; `bulk_uploads.attachments_zip_url`) are empty in every row. Each link matched by folder + file name against the 179 files in the backup; 0 empty or corrupt files.

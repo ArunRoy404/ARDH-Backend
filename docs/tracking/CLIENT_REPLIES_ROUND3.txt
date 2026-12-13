@@ -1,7 +1,17 @@
 ARDH - ROUND 3 CHANGES: CLIENT REPLY
 (your message of 9 December 2026)
-Each item is added here as it is completed.
 ===================================
+
+Hello,
+
+All the changes from your message of 9 December are now live on
+ardh.co.in. Before the update we took a full, verified backup, and we
+checked afterwards that all your records and files are exactly as before.
+
+Please press Ctrl+Shift+R once on the site to load the new version, then
+have a look at the items below. If anything looks wrong, or you would
+like something to work differently, just let us know.
+
 
 
 1. OCCUPANCY REPORT - COLUMN CHANGES
