@@ -85,6 +85,44 @@ public class ApartmentController(IApartmentService apartmentService, IUnitOfWork
         return Ok(history);
     }
 
+    /// <summary>Adds a dated charge range, closing an earlier open range when applicable.</summary>
+    [HttpPost("{id}/charge-history")]
+    [SwaggerResponse(200, "Charge range added.")]
+    [SwaggerResponse(400, "Invalid range or overlapping dates.")]
+    [SwaggerResponse(401, "Unauthorized access.")]
+    [SwaggerResponse(404, "Apartment not found.")]
+    public async Task<IActionResult> AddChargeRange(Guid id, [FromBody] ApartmentChargeRangeCreateRequest request, CancellationToken cancellationToken)
+    {
+        await _apartmentService.AddChargeRange(id, request, cancellationToken);
+        return Ok(new { message = "Charge range added successfully." });
+    }
+
+    /// <summary>Updates a charge range belonging to this apartment.</summary>
+    [HttpPut("{id}/charge-history/{rangeId}")]
+    [SwaggerResponse(200, "Charge range updated.")]
+    [SwaggerResponse(400, "Invalid range or overlapping dates.")]
+    [SwaggerResponse(401, "Unauthorized access.")]
+    [SwaggerResponse(404, "Apartment or range not found.")]
+    public async Task<IActionResult> UpdateChargeRange(Guid id, Guid rangeId, [FromBody] ApartmentChargeRangeUpdateRequest request, CancellationToken cancellationToken)
+    {
+        await _apartmentService.UpdateChargeRange(id, rangeId, request, cancellationToken);
+        return Ok(new { message = "Charge range updated successfully." });
+    }
+
+    /// <summary>Permanently deletes a charge range; requires the admin password header.</summary>
+    [HttpDelete("{id}/charge-history/{rangeId}")]
+    [SwaggerResponse(200, "Charge range deleted.")]
+    [SwaggerResponse(400, "Invalid Admin password.")]
+    [SwaggerResponse(401, "Unauthorized access.")]
+    [SwaggerResponse(404, "Apartment or range not found.")]
+    public async Task<IActionResult> DeleteChargeRange(Guid id, Guid rangeId, [FromHeader(Name = "X-Admin-Password")] string? adminPassword, CancellationToken cancellationToken)
+    {
+        if (!await AdminPasswordHelper.IsValidAsync(_unitOfWork, adminPassword))
+            return BadRequest(new { message = "Invalid Admin password." });
+        await _apartmentService.DeleteChargeRange(id, rangeId, cancellationToken);
+        return Ok(new { message = "Charge range deleted successfully." });
+    }
+
     /// <summary>
     /// [AP-03] Creates a new apartment.
     /// </summary>

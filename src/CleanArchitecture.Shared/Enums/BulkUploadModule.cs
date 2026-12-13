@@ -8,5 +8,6 @@ public enum BulkUploadModule
     Income,
     Expenses,
     Maintenance,
-    Equipment
+    Equipment,
+    ChargeHistory
 }

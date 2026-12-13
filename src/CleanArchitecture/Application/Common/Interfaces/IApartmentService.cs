@@ -34,5 +34,9 @@ public interface IApartmentService
     Task Update(Guid id, ApartmentUpdateRequest request, CancellationToken cancellationToken);
     Task Delete(Guid id, CancellationToken cancellationToken);
 
+    Task AddChargeRange(Guid apartmentId, ApartmentChargeRangeCreateRequest request, CancellationToken cancellationToken);
+    Task UpdateChargeRange(Guid apartmentId, Guid rangeId, ApartmentChargeRangeUpdateRequest request, CancellationToken cancellationToken);
+    Task DeleteChargeRange(Guid apartmentId, Guid rangeId, CancellationToken cancellationToken);
+
     Task<List<ApartmentChargeHistoryViewModel>> GetChargeHistory(Guid apartmentId, CancellationToken cancellationToken);
 }

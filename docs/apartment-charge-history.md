@@ -1,56 +1,110 @@
-# Apartment Charge History
+# Apartment dated charge ranges (K1)
 
-A per-apartment record of every rent, maintenance charge, and water charge change, showing exactly when each rate was active — answering "what was this apartment's maintenance charge in June?" not just "what is it now?"
+Each apartment has independent Rent, Maintenance and Water timelines in the existing
+ApartmentChargeHistory table. Existing rows keep their IDs and are editable. No
+migration or data backfill is required.
 
-## What it tracks
+## Rules
 
-For every apartment, three independent timelines are kept — **Rent** (the apartment's `ExpectedRent`), **Maintenance** (`MaintenanceCharge`), and **Water** (`WaterCharge`) — each as a sequence of segments:
-
-- **`EffectiveFrom` / `EffectiveTo`** — the date range the amount actually applied for. `EffectiveTo = null` means the segment is currently active.
-- Segments never overlap, and there's never a gap: the moment one closes, the next opens the following day (or the same day, for a brand-new apartment).
-
-## How it stays in sync
-
-Nothing about how `Apartment.ExpectedRent`/`MaintenanceCharge`/`WaterCharge` are displayed changes — they remain the live, current values shown everywhere (apartment list, details, dropdowns), exactly as before. The history table is additive, updated as a side effect whenever those fields change:
-
-- **On apartment creation**, one open-ended segment (`EffectiveTo = null`) is seeded for each of the three charge types, dated from the apartment's creation date.
-- **On update**, each of the three fields is checked independently — only a field that actually changed gets a new segment:
-  1. If no history exists yet for that charge type (a pre-feature apartment), a fresh open-ended segment is inserted.
-  2. If the currently-open segment hasn't taken effect yet (it starts in the future), its amount is corrected in place — no new segment, since nothing historical happened yet.
-  3. Otherwise, the currently-open segment is closed (`EffectiveTo` = yesterday) and a new open-ended segment starts today at the new amount.
-
-This is the same mechanism `TenantRentHistory` already uses for tenant lease rent — applied here to the apartment's own charge fields instead.
+- Dates use whole days, with both ends inclusive. EffectiveFrom is required;
+  EffectiveTo is optional and must be on or after EffectiveFrom.
+- Amount must be zero or greater. Future ranges and gaps are allowed.
+- Ranges for the same apartment and charge type cannot overlap. At most one can
+  have an empty EffectiveTo (open-ended).
+- Adding an open range after an earlier open range closes the earlier one the day
+  before the new EffectiveFrom. All proposed dates are checked before saving:
+  another conflict rejects the operation without closing the earlier row.
+- Editing never automatically closes another range. The edited row is excluded
+  from conflict checks, including when its charge type changes.
+- A conflict returns HTTP 400 with the flat, charge type, proposed dates/amount,
+  conflicting dates/amount, and "Edit or delete that range first."
+- Deleting permanently removes that history row and may leave a gap.
 
 ## API
 
-### `GET /api/apartments/{id}/charge-history`
+All routes require authentication and the existing apartments access rules.
+Viewer accounts cannot mutate ranges. As with other apartment GET routes,
+charge-history GET is available to any authenticated user. The response omits
+null effectiveTo fields under the existing global JSON settings.
 
-Returns the full timeline for one apartment, across all three charge types. No pagination — an apartment's history is small. Falls under the existing `apartments` permission; like every other `GET /api/apartments/*` route, it's open to any authenticated user.
+| Method | Route | Result |
+| --- | --- | --- |
+| GET | /api/apartments/{id}/charge-history | Timeline with id, chargeType, amount, effectiveFrom, effectiveTo, isCurrent |
+| POST | /api/apartments/{id}/charge-history | Add range; 200 on success |
+| PUT | /api/apartments/{id}/charge-history/{rangeId} | Replace type, amount and dates; 200 on success |
+| DELETE | /api/apartments/{id}/charge-history/{rangeId} | Permanently delete range; 200 on success |
 
-```json
-[
-  { "chargeType": "Rent", "amount": 85000.00, "effectiveFrom": "2026-07-20T00:00:00", "isCurrent": true },
-  { "chargeType": "Maintenance", "amount": 4000.00, "effectiveFrom": "2026-07-20T00:00:00", "effectiveTo": "2026-08-14T00:00:00", "isCurrent": false },
-  { "chargeType": "Maintenance", "amount": 4500.00, "effectiveFrom": "2026-08-15T00:00:00", "isCurrent": true },
-  { "chargeType": "Water", "amount": 800.00, "effectiveFrom": "2026-07-20T00:00:00", "isCurrent": true }
-]
-```
+POST and PUT bodies have the same fields:
 
-`effectiveTo` is omitted entirely (not shown as `null`) for the currently active segment of each charge type — the API's global JSON setting drops null fields rather than emitting them.
+    {
+      "chargeType": "Rent",
+      "amount": 45000,
+      "effectiveFrom": "2026-12-01",
+      "effectiveTo": null
+    }
 
-### Errors
+ChargeType accepts Rent, Maintenance or Water using the API's existing enum
+serialization. Invalid fields or overlaps return 400. Missing apartments and
+ranges belonging to another apartment return 404.
 
-| Status | Cause |
-|---|---|
-| 404 | Apartment does not exist |
+DELETE requires X-Admin-Password. Missing or incorrect passwords return 400 with
+message "Invalid Admin password." A query parameter is not a substitute.
+Password validation runs before looking up the range.
 
-## Worked example (seed data)
+Add, edit and delete write activity entries with the flat, type and old/new
+dates and amounts. Automatically closing a prior open row is also recorded.
 
-Apartment 302 (Grand Plaza Towers, flat 302) demonstrates a real change: its maintenance charge was ₹4,000 from creation through 14 August, then raised to ₹4,500 from 15 August onward — matching the apartment's current `MaintenanceCharge` value exactly. Its Rent and Water charges have been flat since creation, so each shows as a single open-ended segment.
+## Flat field synchronization
 
-Every other seeded apartment has a single flat-rate segment per charge type (no changes yet), matching its current `ExpectedRent`/`MaintenanceCharge`/`WaterCharge`.
+A range covers today when EffectiveFrom <= today and EffectiveTo is empty or
+EffectiveTo >= today. GET uses that condition for isCurrent, including closed
+ranges covering today; a future open range is not current. Today uses UTC,
+consistent with the existing automatic apartment history path.
 
-## Known limitations
+Adding or editing a range covering today directly sets ExpectedRent,
+MaintenanceCharge or WaterCharge to its amount, without generating another row.
+Past/future range writes do not change the flat field. Deleting a range, or editing
+it out of today / into another charge type, does not recalculate an unrelated or
+previous flat field. There is no scheduled rollover in K1.
 
-- **Pre-existing apartments (from before this feature shipped) are backfilled** via the migration with one open-ended segment per charge type, dated from the apartment's creation date — this is a reasonable approximation, not a true history, since the real rate may have changed earlier without being recorded.
-- **History rows have no ID exposed via the API** — they're never fetched or mutated individually, only ever returned as part of the full per-apartment timeline.
+On apartment creation, the existing code seeds one open row per charge type,
+starting at the creation date. Older migration-generated rows remain an approximate
+history from creation, not a reconstruction of past rates. Staff may edit them.
+
+The existing flat form still changes the flat's fields immediately. When an amount
+changes, its automatic history path uses these rules:
+
+- No open row: start on the later of apartment.CreatedAt.Date and the day after
+  the latest closed end, even when that date is in the future.
+- Open row starts today or later: change its amount in place after overlap checks.
+- Open row starts before today: close at yesterday and start the replacement
+  today. End the replacement the day before the next future range, if present.
+- Unchanged amount: no history change.
+- A conflicting pre-existing timeline produces a validation error instead of
+  creating another overlap. An end of 9999-12-31 cannot be followed by another day.
+
+## Bulk upload
+
+Append-only enum member ChargeHistory maps to the stored module string
+chargehistory and the apartments permission. Existing module values are unchanged.
+Use the existing bulk upload start, status, processed-file and template endpoints
+with module ChargeHistory. Attachments ZIP files are refused.
+
+| Column | Required | Meaning |
+| --- | --- | --- |
+| BuildingName | Yes | Existing building name |
+| FlatNumber | Yes | Existing flat in that building |
+| ChargeType | Yes | Rent / Maintenance / Water |
+| Amount | Yes | Number >= 0 |
+| EffectiveFrom | Yes | YYYY-MM-DD or an Excel Date cell |
+| EffectiveTo | No | Inclusive end; empty = open-ended |
+
+The existing strict enum/date parsers and building/flat lookup apply. Each row
+uses the create validator and the same service add method as POST. Rows run in
+file order; a later open range can close an earlier row from the same file.
+Failures are reported per row, with the same overlap message as the API. Invalid
+enum names, numeric enum text, bad dates and missing required values are errors.
+The template contains one sample row and a Valid values worksheet with charge
+types, date format and "EffectiveTo empty = still current".
+
+K1 does not change occupancy calculations, tenant rent history, income or expenses.

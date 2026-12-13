@@ -17,6 +17,7 @@ using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Shared.Domain.Enums;
 using CleanArchitecture.Shared.Models.Apartment;
+using CleanArchitecture.Shared.Models.ApartmentChargeHistory;
 using CleanArchitecture.Shared.Models.BulkUpload;
 using CleanArchitecture.Shared.Models.Equipment;
 using CleanArchitecture.Shared.Models.Expenses;
@@ -44,6 +45,7 @@ public class BulkUploadService(
     IEquipmentService equipmentService,
     IBulkUploadProgressBroadcaster progressBroadcaster,
     IValidator<ApartmentCreateRequest> apartmentValidator,
+    IValidator<ApartmentChargeRangeCreateRequest> chargeRangeValidator,
     IValidator<TenantCreateRequest> tenantValidator,
     IValidator<OwnerCreateRequest> ownerValidator,
     IValidator<IncomeRecordCreateRequest> incomeRecordValidator,
@@ -89,7 +91,7 @@ public class BulkUploadService(
         var attachmentsZipUrl = request.AttachmentsZipUrl == null ? null : NormalizeUploadUrl(request.AttachmentsZipUrl);
         if (attachmentsZipUrl != null)
         {
-            if (request.Module is BulkUploadModule.Apartments or BulkUploadModule.Owners)
+            if (request.Module is BulkUploadModule.Apartments or BulkUploadModule.Owners or BulkUploadModule.ChargeHistory)
             {
                 throw BulkUploadException.BadRequestException($"Attachments zip is not supported for {moduleName}.");
             }
@@ -626,6 +628,7 @@ public class BulkUploadService(
 
     private static string[] RequiredColumns(string module) => module.ToLowerInvariant() switch
     {
+        "chargehistory" => new[] { "BuildingName", "FlatNumber", "ChargeType", "Amount", "EffectiveFrom" },
         "apartments" => new[] { "BuildingName", "OwnerName", "NestawayId", "FlatNumber", "ApartmentType" },
         "tenants" => new[] { "BuildingName", "FlatNumber", "FullName", "Phone", "IdType", "IdNumber", "MoveInDate", "LeaseStartDate", "MonthlyRent" },
         "owners" => new[] { "FullName", "Phone", "Email", "IdType", "IdNumber", "BankName", "AccountNumber", "IfscCode" },
@@ -648,6 +651,7 @@ public class BulkUploadService(
 
         return module.ToLowerInvariant() switch
         {
+            "chargehistory" => ParseChargeHistory(row, headerIndex, lookup),
             "apartments" => ParseApartment(row, headerIndex, lookup),
             "tenants" => ParseTenant(row, headerIndex, lookup),
             "owners" => ParseOwner(row, headerIndex),
@@ -663,6 +667,7 @@ public class BulkUploadService(
     {
         var result = request switch
         {
+            ChargeHistoryRow value => await chargeRangeValidator.ValidateAsync(value.Request, cancellationToken),
             ApartmentCreateRequest value => await apartmentValidator.ValidateAsync(value, cancellationToken),
             TenantCreateRequest value => await tenantValidator.ValidateAsync(value, cancellationToken),
             OwnerCreateRequest value => await ownerValidator.ValidateAsync(value, cancellationToken),
@@ -679,6 +684,13 @@ public class BulkUploadService(
     {
         switch (module.ToLowerInvariant())
         {
+            case "chargehistory":
+                // Repeated rows can update the same detached apartment/range in this job scope.
+                _unitOfWork.ClearChangeTracker();
+                var chargeRow = (ChargeHistoryRow)request;
+                await _apartmentService.AddChargeRange(chargeRow.ApartmentId, chargeRow.Request, cancellationToken);
+                break;
+
             case "apartments":
                 var aptReq = (ApartmentCreateRequest)request;
                 await _apartmentService.Create(aptReq, cancellationToken);
@@ -731,6 +743,22 @@ public class BulkUploadService(
     }
 
     // ── Apartments ──────────────────────────────────────────────────────────
+
+    private sealed record ChargeHistoryRow(Guid ApartmentId, ApartmentChargeRangeCreateRequest Request);
+
+    private static (object?, List<string>) ParseChargeHistory(List<string> row, Dictionary<string, int> h, BulkLookup lookup)
+    {
+        var errors = new List<string>();
+        var apartmentId = ResolveApartment(row, h, lookup, errors);
+        var request = new ApartmentChargeRangeCreateRequest
+        {
+            ChargeType = GetEnum<ApartmentChargeType>(row, h, "ChargeType", "ChargeType", errors) ?? default,
+            Amount = GetDecimal(row, h, "Amount", "Amount", errors),
+            EffectiveFrom = GetDate(row, h, "EffectiveFrom", "EffectiveFrom", errors) ?? default,
+            EffectiveTo = GetDate(row, h, "EffectiveTo", "EffectiveTo", errors)
+        };
+        return (new ChargeHistoryRow(apartmentId, request), errors);
+    }
 
     private static (object?, List<string>) ParseApartment(List<string> row, Dictionary<string, int> h, BulkLookup lookup)
     {
@@ -1314,6 +1342,7 @@ public class BulkUploadService(
         BulkUploadModule.Expenses => "expenses",
         BulkUploadModule.Maintenance => "maintenance",
         BulkUploadModule.Equipment => "equipment",
+        BulkUploadModule.ChargeHistory => "chargehistory",
         _ => string.Empty
     };
 
@@ -1326,6 +1355,7 @@ public class BulkUploadService(
         "expenses" => BulkUploadModule.Expenses,
         "maintenance" => BulkUploadModule.Maintenance,
         "equipment" => BulkUploadModule.Equipment,
+        "chargehistory" => BulkUploadModule.ChargeHistory,
         _ => null
     };
 
@@ -1414,6 +1444,10 @@ public class BulkUploadService(
 
     private static List<List<string>> TemplateRows(string module) => module.ToLowerInvariant() switch
     {
+        "chargehistory" => BuildTemplate(
+            new[] { "BuildingName", "FlatNumber", "ChargeType", "Amount", "EffectiveFrom", "EffectiveTo" },
+            new[] { "Grand Plaza Towers", "302", "Rent", "45000", "2026-12-01", "" }),
+
         "apartments" => BuildTemplate(
             new[] { "BuildingName", "OwnerName", "NestawayId", "FlatNumber", "Floor", "ApartmentType", "AreaSqft", "Bedrooms", "Bathrooms", "HasBalcony", "ParkingSlot", "ExpectedRent", "MaintenanceCharge", "WaterCharge", "Notes", "LeaseStartDate" },
             new[] { "Grand Plaza Towers", "Rahul Verma", "NEST-BULK-001", "999", "9", "3 BHK", "1100", "3", "2", "true", "P-99", "45000", "3000", "500", "Bulk upload sample apartment", "" }),
@@ -1452,6 +1486,11 @@ public class BulkUploadService(
         void EnumColumn<T>(string header) where T : struct, Enum => List(header, Enum.GetNames<T>());
         switch (module)
         {
+            case "chargehistory":
+                EnumColumn<ApartmentChargeType>("ChargeType");
+                List("EffectiveFrom", new[] { "YYYY-MM-DD (Excel Date cells also accepted)." });
+                List("EffectiveTo", new[] { "EffectiveTo empty = still current", "YYYY-MM-DD; on or after EffectiveFrom." });
+                break;
             case "apartments":
                 List("ApartmentType", ReferenceLists.ApartmentTypes);
                 List("LeaseStartDate", new[] { "Optional ARDH lease start: YYYY-MM-DD, today or earlier; empty = no lease start." });

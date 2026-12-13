@@ -17,7 +17,7 @@ using CleanArchitecture.Shared.Models.Owner;
 
 namespace CleanArchitecture.Application.Services;
 
-public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IActivityService activityService, INotificationService notificationService) : IApartmentService
+public partial class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, IActivityService activityService, INotificationService notificationService) : IApartmentService
 {
     private readonly IUnitOfWork _unitOfWork = unitOfWork;
     private readonly ICurrentUser _currentUser = currentUser;
@@ -496,54 +496,46 @@ public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, 
         await _notificationService.CreateNotificationInternal("properties", "Apartment Deleted", $"Apartment '{apartment.FlatNumber}' was deleted.", cancellationToken);
     }
 
-    /// <summary>
-    /// Keeps the ApartmentChargeHistory timeline for one charge type in sync with a possible
-    /// change to the apartment's live value: closes the currently-open segment and opens a new
-    /// one dated today, unless the open segment hasn't taken effect yet (future-dated) - in which
-    /// case it's just mutated in place - or no history row exists yet for a pre-feature apartment.
-    /// No-op if the value didn't actually change.
-    /// </summary>
     private async Task ApplyChargeHistoryChangeAsync(Apartment apartment, ApartmentChargeType chargeType, decimal oldAmount, decimal newAmount, CancellationToken cancellationToken)
     {
         if (oldAmount == newAmount) return;
-
+        var history = await _unitOfWork.ApartmentChargeHistoryRepository.GetAllAsync(x => x.ApartmentId == apartment.Id && x.ChargeType == chargeType);
         var today = DateTime.UtcNow.Date;
-        var openSegment = await _unitOfWork.ApartmentChargeHistoryRepository.FirstOrDefaultAsync(x => x.ApartmentId == apartment.Id && x.ChargeType == chargeType && x.EffectiveTo == null);
+        var open = history.OrderBy(x => x.EffectiveFrom).FirstOrDefault(x => x.EffectiveTo == null);
+        if (open != null && open.EffectiveFrom.Date >= today)
+        {
+            var candidate = NewRange(apartment.Id, chargeType, newAmount, open.EffectiveFrom, null);
+            ValidateChargeRange(apartment, candidate, history.Where(x => x.Id != open.Id));
+            open.Amount = newAmount;
+            _unitOfWork.ApartmentChargeHistoryRepository.Update(open);
+            return;
+        }
 
-        if (openSegment == null)
+        var from = open == null ? apartment.CreatedAt.Date : today;
+        if (open == null && history.Count > 0)
         {
-            await _unitOfWork.ApartmentChargeHistoryRepository.AddAsync(new ApartmentChargeHistory
-            {
-                Id = Guid.NewGuid(),
-                ApartmentId = apartment.Id,
-                ChargeType = chargeType,
-                Amount = newAmount,
-                EffectiveFrom = apartment.CreatedAt.Date,
-                EffectiveTo = null,
-                CreatedAt = DateTime.UtcNow
-            });
+            var lastEnd = history.Max(x => x.EffectiveTo!.Value.Date);
+            if (lastEnd == DateTime.MaxValue.Date)
+                throw ApartmentException.BadRequestException("Cannot add a charge range after 31/12/9999. Edit or delete that range first.");
+            if (lastEnd.AddDays(1) > from) from = lastEnd.AddDays(1);
         }
-        else if (openSegment.EffectiveFrom >= today)
+        var future = history.Where(x => x.Id != open?.Id && x.EffectiveFrom.Date > from).OrderBy(x => x.EffectiveFrom).FirstOrDefault();
+        var next = NewRange(apartment.Id, chargeType, newAmount, from, future?.EffectiveFrom.Date.AddDays(-1));
+        // Validate the proposed timeline before attaching any changes.
+        var others = history.Where(x => x.Id != open?.Id).ToList();
+        if (open != null)
         {
-            openSegment.Amount = newAmount;
-            _unitOfWork.ApartmentChargeHistoryRepository.Update(openSegment);
+            var closed = NewRange(apartment.Id, chargeType, open.Amount, open.EffectiveFrom, today.AddDays(-1));
+            ValidateChargeRange(apartment, closed, others);
+            others.Add(closed);
         }
-        else
+        ValidateChargeRange(apartment, next, others);
+        if (open != null)
         {
-            openSegment.EffectiveTo = today.AddDays(-1);
-            _unitOfWork.ApartmentChargeHistoryRepository.Update(openSegment);
-
-            await _unitOfWork.ApartmentChargeHistoryRepository.AddAsync(new ApartmentChargeHistory
-            {
-                Id = Guid.NewGuid(),
-                ApartmentId = apartment.Id,
-                ChargeType = chargeType,
-                Amount = newAmount,
-                EffectiveFrom = today,
-                EffectiveTo = null,
-                CreatedAt = DateTime.UtcNow
-            });
+            open.EffectiveTo = today.AddDays(-1);
+            _unitOfWork.ApartmentChargeHistoryRepository.Update(open);
         }
+        await _unitOfWork.ApartmentChargeHistoryRepository.AddAsync(next);
     }
 
     public async Task<List<ApartmentChargeHistoryViewModel>> GetChargeHistory(Guid apartmentId, CancellationToken cancellationToken)
@@ -561,11 +553,12 @@ public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, 
             .ThenBy(x => x.EffectiveFrom)
             .Select(x => new ApartmentChargeHistoryViewModel
             {
+                Id = x.Id,
                 ChargeType = x.ChargeType,
                 Amount = x.Amount,
                 EffectiveFrom = x.EffectiveFrom,
                 EffectiveTo = x.EffectiveTo,
-                IsCurrent = x.EffectiveTo == null
+                IsCurrent = CoversToday(x)
             })
             .ToList();
     }

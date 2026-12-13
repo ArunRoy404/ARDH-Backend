@@ -216,6 +216,7 @@ public class BulkUploadController(
         BulkUploadModule.Expenses => "expenses",
         BulkUploadModule.Maintenance => "maintenance",
         BulkUploadModule.Equipment => "equipment",
+        BulkUploadModule.ChargeHistory => "apartments",
         _ => null
     };
 

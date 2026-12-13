@@ -5,6 +5,7 @@ namespace CleanArchitecture.Shared.Models.ApartmentChargeHistory;
 
 public class ApartmentChargeHistoryViewModel
 {
+    public Guid Id { get; set; }
     public ApartmentChargeType ChargeType { get; set; }
     public decimal Amount { get; set; }
     public DateTime EffectiveFrom { get; set; }
