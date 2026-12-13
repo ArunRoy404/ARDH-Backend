@@ -148,20 +148,16 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
         var buildings = await _unitOfWork.BuildingRepository.GetAllAsync(x => buildingIds.Contains(x.Id));
         var buildingMap = buildings.ToDictionary(b => b.Id, b => b.BuildingName);
 
-        // Full lease history per apartment (not just what overlaps the window) - needed to tell
-        // a vacancy gap that sits between two known leases apart from one with no anchoring lease
-        // at all on one side.
+        // Leases determine occupied and vacant days; rent comes from the flat timeline below.
         var allLeases = await _unitOfWork.TenantRepository.GetAllAsync(x => apartmentIds.Contains(x.ApartmentId));
         var leasesByApartment = allLeases
             .GroupBy(t => t.ApartmentId)
             .ToDictionary(g => g.Key, g => g.OrderBy(t => t.LeaseStartDate).ToList());
 
-        var tenantIds = allLeases.Select(t => t.Id).ToList();
-        var rentHistory = tenantIds.Count > 0
-            ? await _unitOfWork.TenantRentHistoryRepository.GetAllAsync(x => tenantIds.Contains(x.TenantId))
-            : new List<TenantRentHistory>();
-        var rentHistoryByTenant = rentHistory
-            .GroupBy(h => h.TenantId)
+        var rentRanges = await _unitOfWork.ApartmentChargeHistoryRepository.GetAllAsync(x =>
+            apartmentIds.Contains(x.ApartmentId) && x.ChargeType == ApartmentChargeType.Rent);
+        var rentRangesByApartment = rentRanges
+            .GroupBy(h => h.ApartmentId)
             .ToDictionary(g => g.Key, g => g.OrderBy(h => h.EffectiveFrom).ToList());
 
         var results = new List<OccupancyReportItemViewModel>();
@@ -189,8 +185,10 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
             var vacantDays = gaps.Sum(g => OccupancyCalculationHelper.InclusiveDayCount(g.Start, g.End));
             var occupiedDays = totalReportDays - vacantDays;
 
-            var expectedOccupiedRent = trimmedOccupied.Sum(x => ComputeOccupiedRent(x.Lease, x.Start, x.End, rentHistoryByTenant));
-            var vacancyRentValue = gaps.Sum(g => ComputeVacancyRent(g, leases, apartment, rentHistoryByTenant));
+            var flatRentRanges = rentRangesByApartment.TryGetValue(apartment.Id, out var ranges)
+                ? ranges : new List<ApartmentChargeHistory>();
+            var expectedOccupiedRent = trimmedOccupied.Sum(x => ComputeFlatRent(apartment, flatRentRanges, x.Start, x.End));
+            var vacancyRentValue = gaps.Sum(g => ComputeFlatRent(apartment, flatRentRanges, g.Start, g.End));
 
             var roundedExpectedOccupiedRent = Math.Round(expectedOccupiedRent, 2, MidpointRounding.AwayFromZero);
             var roundedVacancyRentValue = Math.Round(vacancyRentValue, 2, MidpointRounding.AwayFromZero);
@@ -272,86 +270,45 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
     }
 
     /// <summary>
-    /// Walks the lease's rent-history segments left to right across the occupied interval,
-    /// prorating each. Any stretch of the interval not covered by a segment - e.g. the lease's
-    /// start date was corrected to be earlier after the segment was recorded - falls back to the
-    /// tenant's current flat rent rather than silently contributing zero for those days.
+    /// Prorates the flat's dated Rent ranges over an inclusive occupied or vacant interval.
+    /// Uncovered days use the flat's current ExpectedRent, including gaps between ranges.
+    /// Ranges are ordered by EffectiveFrom and non-overlapping under the K1 rules.
     /// </summary>
-    private static decimal ComputeOccupiedRent(
-        Tenant lease,
+    private static decimal ComputeFlatRent(
+        Apartment apartment,
+        List<ApartmentChargeHistory> rentRanges,
         DateTime intervalStart,
-        DateTime intervalEnd,
-        Dictionary<Guid, List<TenantRentHistory>> rentHistoryByTenant)
+        DateTime intervalEnd)
     {
-        if (!rentHistoryByTenant.TryGetValue(lease.Id, out var segments) || segments.Count == 0)
-        {
-            return OccupancyCalculationHelper.ProrateRent(lease.MonthlyRent, intervalStart, intervalEnd);
-        }
-
         decimal total = 0m;
         var cursor = intervalStart;
 
-        foreach (var segment in segments)
+        foreach (var range in rentRanges)
         {
-            var segStart = segment.EffectiveFrom.Date;
-            var segEnd = (segment.EffectiveTo ?? intervalEnd).Date;
+            var rangeStart = range.EffectiveFrom.Date;
+            if (rangeStart > intervalEnd) break;
 
-            var clipStart = segStart > cursor ? segStart : cursor;
-            var clipEnd = segEnd < intervalEnd ? segEnd : intervalEnd;
-
-            if (clipStart > clipEnd)
-            {
-                continue;
-            }
+            var rangeEnd = (range.EffectiveTo ?? intervalEnd).Date;
+            var clipStart = rangeStart > cursor ? rangeStart : cursor;
+            var clipEnd = rangeEnd < intervalEnd ? rangeEnd : intervalEnd;
+            if (clipStart > clipEnd) continue;
 
             if (clipStart > cursor)
             {
-                total += OccupancyCalculationHelper.ProrateRent(lease.MonthlyRent, cursor, clipStart.AddDays(-1));
+                total += OccupancyCalculationHelper.ProrateRent(apartment.ExpectedRent, cursor, clipStart.AddDays(-1));
             }
 
-            total += OccupancyCalculationHelper.ProrateRent(segment.MonthlyRent, clipStart, clipEnd);
+            total += OccupancyCalculationHelper.ProrateRent(range.Amount, clipStart, clipEnd);
+            if (clipEnd == intervalEnd) return total;
             cursor = clipEnd.AddDays(1);
         }
 
         if (cursor <= intervalEnd)
         {
-            total += OccupancyCalculationHelper.ProrateRent(lease.MonthlyRent, cursor, intervalEnd);
+            total += OccupancyCalculationHelper.ProrateRent(apartment.ExpectedRent, cursor, intervalEnd);
         }
 
         return total;
-    }
-
-    /// <summary>
-    /// A gap sitting between two known leases (a lease ended before it, another starts after it -
-    /// anywhere in the apartment's full history, not just inside the report window) uses the
-    /// preceding lease's final rent, matching the spec's own worked example (a vacant month
-    /// between two tenancies is valued at the outgoing tenant's rate). A gap with no lease on one
-    /// side at all - before the apartment's first-ever tenant, or an open-ended vacancy after the
-    /// last one with nothing lined up next - uses the apartment's current asking rent instead.
-    /// </summary>
-    private static decimal ComputeVacancyRent(
-        (DateTime Start, DateTime End) gap,
-        List<Tenant> leases,
-        Apartment apartment,
-        Dictionary<Guid, List<TenantRentHistory>> rentHistoryByTenant)
-    {
-        var precedingLease = leases
-            .Where(t => t.LeaseEndDate.HasValue && t.LeaseEndDate.Value.Date < gap.Start)
-            .OrderByDescending(t => t.LeaseEndDate)
-            .FirstOrDefault();
-
-        var followingLeaseExists = leases.Any(t => t.LeaseStartDate.Date > gap.End);
-
-        if (precedingLease != null && followingLeaseExists)
-        {
-            var precedingRent = rentHistoryByTenant.TryGetValue(precedingLease.Id, out var history) && history.Count > 0
-                ? history.OrderByDescending(h => h.EffectiveFrom).First().MonthlyRent
-                : precedingLease.MonthlyRent;
-
-            return OccupancyCalculationHelper.ProrateRent(precedingRent, gap.Start, gap.End);
-        }
-
-        return OccupancyCalculationHelper.ProrateRent(apartment.ExpectedRent, gap.Start, gap.End);
     }
 
     private static string FormatDuration(int months, int days)

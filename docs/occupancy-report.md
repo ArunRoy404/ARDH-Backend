@@ -17,8 +17,8 @@ For a selected `fromDate` → `toDate`:
 
 For each apartment, the report returns five amounts:
 
-- **Expected Occupied Rent** — rent expected during the occupied days.
-- **Vacancy Rent Value** — rent that *could have* been earned during the vacant days.
+- **Expected Occupied Rent** — the flat's dated Rent prorated over occupied days; uncovered days use its current `ExpectedRent`.
+- **Vacancy Rent Value** — the same flat dated Rent calculation over vacant days, with the same fallback.
 - **Total Potential Rent** — the two added together.
 - **Received in bank** (`receivedRent`) — sum of `IncomeRecord.Amount` for `Rent` payments.
 - **Variance** — rounded Expected Occupied Rent minus rounded Received in bank; positive means a shortfall, negative means more received than expected.
@@ -27,38 +27,34 @@ Received in bank counts Rent records linked to the same apartment with a `Paymen
 
 ### Using the rent that actually applied at the time
 
-`Apartment.ExpectedRent` (the current asking rent) is never applied retroactively. Instead:
+Both occupied and vacant days use the flat's **Rent** ranges in
+`ApartmentChargeHistory`. Each range applies from `EffectiveFrom` through
+`EffectiveTo`, inclusive; an empty end means open-ended. Maintenance and Water
+ranges do not affect this report. Days outside all Rent ranges, including gaps
+between ranges, use the flat's **current `Apartment.ExpectedRent`**.
 
-- Every lease (`Tenant`) has its own `MonthlyRent`, captured at creation.
-- If that rent is changed later while the tenant stays in place, the system now keeps a history of it (`TenantRentHistory` — one row per rate, with an effective-from/to date) instead of silently overwriting the old value.
-- The report walks that history and prorates each rate across only the calendar days it actually applied to:
+The report splits each occupied or vacant interval at rate boundaries and prorates
+each stretch by calendar month:
 
-  ```
-  Period Rent = Monthly Rent × Applicable Days ÷ Days in that Calendar Month
-  ```
+```
+Period Rent = Monthly Rent × Applicable Days ÷ Days in that Calendar Month
+```
 
-**Worked example** (matches the spec this feature was built against):
+Tenant `MonthlyRent`, `TenantRentHistory`, and the preceding tenant's rent are no
+longer used by this report. Tenant records and their rent history remain unchanged.
 
-| Month | Status | Rent |
-|---|---|---|
-| January | Occupied | ₹10,000 |
-| February | Vacant | — |
-| March | Occupied (new lease) | ₹12,000 |
-
-Result: **Expected Occupied Rent = ₹22,000**, **Vacancy Rent Value = ₹10,000**, **Total Potential Rent = ₹32,000**.
-
-### What rent applies to a vacant stretch?
-
-This is the one place the report has to make a judgment call, since a vacant apartment isn't earning anything real — the figure is "what it *would have* earned."
-
-- **A gap between two known leases** (a tenant moved out, another moved in later) is valued at the **outgoing tenant's rent** — this is exactly the February row above: it's priced at January's ₹10,000, not March's ₹12,000 and not today's `ExpectedRent`.
-- **An open-ended vacancy** — before the apartment's very first tenant, or after its most recent one with nothing lined up next — is valued at the apartment's **current `ExpectedRent`**, since there's no lease rate to anchor to (or the vacancy is ongoing right now, so today's asking rent is the more meaningful number).
+**Worked example:** the flat has a Rent range of ₹10,000/month for January through
+February and ₹12,000/month from March onward. January and March are occupied;
+February is vacant. Expected Occupied Rent is **₹22,000**, Vacancy Rent Value is
+**₹10,000**, and Total Potential Rent is **₹32,000**, regardless of tenant rents.
+If February has no Rent range, its vacancy value instead uses the flat's current
+`ExpectedRent`.
 
 ### Partial months
 
 Rent is prorated by real calendar days in that specific month, not a flat 30-day assumption:
 
-> A tenant occupying an apartment at ₹31,000/month for just 1–15 January owes `31,000 × 15 ÷ 31 = ₹15,000` for that stretch — not `31,000 × 15 ÷ 30`.
+> A flat with an applicable Rent of ₹31,000/month occupied for just 1–15 January contributes `31,000 × 15 ÷ 31 = ₹15,000` for that stretch — not `31,000 × 15 ÷ 30`.
 
 ### Currency rounding
 
@@ -137,7 +133,7 @@ New module: `occupancy_reports`, defaulted to `admin` and `property_manager` rol
 ## Known limitations
 
 - **Historical accuracy depends on lease data being clean going forward.** Two active leases can no longer be created overlapping, but pre-existing overlapping data (if any existed before this feature shipped) is handled defensively — the earlier-starting lease claims the contested days first — rather than double-counting, but it won't retroactively fix bad historical dates.
-- **A tenant's own `MonthlyRent` can still be edited directly on their record** (as opposed to being tracked automatically) — the system now keeps history for that going forward, but only for changes made through the normal update flow.
+- **Historical rent accuracy depends on the flat's Rent ranges.** Older automatically seeded ranges are approximate history; staff can edit them. Missing ranges use current `ExpectedRent`, which can change historical report amounts when that field changes.
 - **Report generation loads all matching apartments into memory** before paginating, the same pattern the existing Income/Expense reports already use — fine at the scale of a single portfolio, not built for huge multi-tenant deployments.
 
 ## ARDH lease start
