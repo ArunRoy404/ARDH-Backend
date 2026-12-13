@@ -31,3 +31,29 @@ Note:
      report. You can still see them on the Income screen.
    - If you would like the variance calculated differently, or bank
      payments only, let us know. It is a quick change.
+
+
+2. WATER TANKER REPORT (NEW)
+----------------------------
+
+What changed:
+   - A new page, "Water Tanker Report", in the Finance section of the
+     menu, just below Expenses.
+
+What it does:
+   - Lists every water tanker expense between the From and To dates you
+     choose, for all buildings or one building.
+   - Shows the date, building, flat, tanker number, delivery time,
+     driver, manager, litres, amount, vendor, status and reference.
+   - The boxes at the top show the number of deliveries, total litres
+     and total amount.
+   - "View" next to a tanker number opens that expense.
+   - "Export XLSX" downloads the same list to Excel, with a total row
+     at the bottom.
+
+Note:
+   - The report picks up expenses entered under "Supplemental Water
+     Supply" > "Water Tanker". Tanker deliveries entered under any other
+     head will not appear.
+   - It opens on the current month. Change the dates to see any period.
+   - Anyone who can see Expenses can see this report.
