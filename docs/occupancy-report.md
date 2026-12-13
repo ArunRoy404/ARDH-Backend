@@ -141,3 +141,40 @@ New module: `occupancy_reports`, defaulted to `admin` and `property_manager` rol
 An apartment's optional `LeaseStartDate` (ARDH Lease Start) is the date ARDH took it over from the owner, separate from a tenant's lease start. Its report window begins at the later of this date and `fromDate`; earlier days are neither occupied nor vacant. Days, durations, expected/vacancy rent and received rent all use that apartment window. A flat whose ARDH lease starts after the clamped end date is omitted. Summary `TotalReportDays` always describes the full selected range clamped to today, including when no flats qualify. Flats without this date keep their existing calculations.
 
 Existing income is unchanged. New income (including bulk upload), and edits that change its date or flat, cannot be dated before the linked flat's ARDH lease start. Other edits and status-only updates remain allowed by this rule. Tenants are not blocked.
+
+## Monthly variance
+
+Rent-only monthly variance shares the occupancy report's per-flat timeline, ARDH
+lease start, trimmed tenant intervals, dated Rent ranges and eligible payments.
+Each included flat has one row per calendar month intersecting its own report
+window, including vacant months. Partial first/last months count only days and
+payments inside the window; future end dates are clamped to today.
+
+`ExpectedRent` is dated flat rent prorated over occupied days only.
+`ReceivedRent` counts non-deleted Paid/Partial Rent income by `PaymentDate.Date`,
+including payments during vacancy. `Variance = ExpectedRent - ReceivedRent`:
+positive is a shortfall; a vacant month with a payment has negative variance.
+`Month` is the first day of the calendar month and `MonthLabel` is `MMM yyyy`.
+Rows sort by building name, flat number, then month ascending.
+
+- `GET /api/occupancy-reports/variance`: paginated monthly rows; same date and
+  building/flat filters and validation as occupancy, page defaults to 1 and
+  pageSize to 10 (clamped to 1-100).
+- `GET /api/occupancy-reports/variance/summary`: same filters, no pagination;
+  `FlatCount` and `MonthCount` count distinct flats and calendar months present
+  in the rows (zero when empty). Money totals sum all rounded monthly rows.
+- `GET /api/occupancy-reports/variance/export`: same filters, all rows in
+  `variance_report.xlsx`; columns are `Month` (`yyyy-MM`), `BuildingName`,
+  `FlatNumber`, `OccupiedDays`, `ExpectedRent`, `ReceivedRent`, `Variance`.
+  Amounts use `F2`. A final `TOTAL` row sums expected, received and variance;
+  an empty result contains only the header.
+
+These routes inherit the existing `occupancy_reports` authorization rules,
+including authenticated GET access described above. Existing occupancy routes,
+responses and export remain unchanged.
+
+Each month is rounded separately to two decimals (AwayFromZero), so a flat's
+monthly expected values can add up to a few paise more or less than the same
+flat's Expected Occupied Rent on the Occupancy tab. Received rent always matches
+exactly (income amounts are stored at two-decimal precision). The screen shows
+whole rupees.

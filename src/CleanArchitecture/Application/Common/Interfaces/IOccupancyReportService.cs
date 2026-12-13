@@ -30,4 +30,15 @@ public interface IOccupancyReportService
         DateTime fromDate,
         DateTime toDate,
         CancellationToken cancellationToken);
+    Task<PaginatedList<VarianceReportItemViewModel>> GetVarianceReport(
+        Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate,
+        int page, int pageSize, CancellationToken cancellationToken);
+
+    Task<VarianceReportSummaryViewModel> GetVarianceReportSummary(
+        Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate,
+        CancellationToken cancellationToken);
+
+    Task<byte[]> ExportVarianceReportToXlsx(
+        Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate,
+        CancellationToken cancellationToken);
 }

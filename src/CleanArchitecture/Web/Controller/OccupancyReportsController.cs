@@ -80,4 +80,58 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
         var bytes = await _occupancyReportService.ExportOccupancyReportToXlsx(buildingId, apartmentId, fromDate, toDate, cancellationToken);
         return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "occupancy_report.xlsx");
     }
+
+    /// <summary>Monthly rent variance for each flat, using the occupancy report's timeline and dated rent.</summary>
+    [HttpGet("variance")]
+    [SwaggerResponse(200, "Monthly variance report generated successfully.", typeof(PaginatedList<VarianceReportItemViewModel>))]
+    [SwaggerResponse(400, "Invalid date range.")]
+    [SwaggerResponse(401, "Unauthorized access.")]
+    [SwaggerResponse(403, "Access denied.")]
+    public async Task<ActionResult<PaginatedList<VarianceReportItemViewModel>>> GetVarianceReport(
+        [FromQuery] DateTime fromDate,
+        [FromQuery] DateTime toDate,
+        [FromQuery] Guid? buildingId = null,
+        [FromQuery] Guid? apartmentId = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken cancellationToken = default)
+    {
+        return Ok(await _occupancyReportService.GetVarianceReport(
+            buildingId, apartmentId, fromDate, toDate, page, pageSize, cancellationToken));
+    }
+
+    /// <summary>Totals across all matching flat/month rows, before pagination.</summary>
+    [HttpGet("variance/summary")]
+    [SwaggerResponse(200, "Monthly variance summary retrieved successfully.", typeof(VarianceReportSummaryViewModel))]
+    [SwaggerResponse(400, "Invalid date range.")]
+    [SwaggerResponse(401, "Unauthorized access.")]
+    [SwaggerResponse(403, "Access denied.")]
+    public async Task<ActionResult<VarianceReportSummaryViewModel>> GetVarianceReportSummary(
+        [FromQuery] DateTime fromDate,
+        [FromQuery] DateTime toDate,
+        [FromQuery] Guid? buildingId = null,
+        [FromQuery] Guid? apartmentId = null,
+        CancellationToken cancellationToken = default)
+    {
+        return Ok(await _occupancyReportService.GetVarianceReportSummary(
+            buildingId, apartmentId, fromDate, toDate, cancellationToken));
+    }
+
+    /// <summary>Exports all monthly rent variance rows and their totals to XLSX.</summary>
+    [HttpGet("variance/export")]
+    [SwaggerResponse(200, "Monthly variance exported successfully.", typeof(FileResult))]
+    [SwaggerResponse(400, "Invalid date range.")]
+    [SwaggerResponse(401, "Unauthorized access.")]
+    [SwaggerResponse(403, "Access denied.")]
+    public async Task<IActionResult> ExportVarianceReport(
+        [FromQuery] DateTime fromDate,
+        [FromQuery] DateTime toDate,
+        [FromQuery] Guid? buildingId = null,
+        [FromQuery] Guid? apartmentId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var bytes = await _occupancyReportService.ExportVarianceReportToXlsx(
+            buildingId, apartmentId, fromDate, toDate, cancellationToken);
+        return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "variance_report.xlsx");
+    }
 }

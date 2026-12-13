@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -100,7 +101,152 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
         return XlsxHelper.BuildXlsx(rows, "Occupancy");
     }
 
+    public async Task<PaginatedList<VarianceReportItemViewModel>> GetVarianceReport(
+        Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate,
+        int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var items = await BuildVarianceItems(buildingId, apartmentId, fromDate, toDate);
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        return new PaginatedList<VarianceReportItemViewModel>(
+            items.Skip((page - 1) * pageSize).Take(pageSize).ToList(), items.Count, page, pageSize);
+    }
+
+    public async Task<VarianceReportSummaryViewModel> GetVarianceReportSummary(
+        Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate,
+        CancellationToken cancellationToken)
+    {
+        var items = await BuildVarianceItems(buildingId, apartmentId, fromDate, toDate);
+        return new VarianceReportSummaryViewModel
+        {
+            FlatCount = items.Select(x => x.ApartmentId).Distinct().Count(),
+            MonthCount = items.Select(x => x.Month).Distinct().Count(),
+            TotalExpectedRent = items.Sum(x => x.ExpectedRent),
+            TotalReceivedRent = items.Sum(x => x.ReceivedRent),
+            TotalVariance = items.Sum(x => x.Variance)
+        };
+    }
+
+    public async Task<byte[]> ExportVarianceReportToXlsx(
+        Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate,
+        CancellationToken cancellationToken)
+    {
+        var items = await BuildVarianceItems(buildingId, apartmentId, fromDate, toDate);
+        var rows = new List<List<string>>
+        {
+            new() { "Month", "BuildingName", "FlatNumber", "OccupiedDays", "ExpectedRent", "ReceivedRent", "Variance" }
+        };
+        foreach (var item in items)
+        {
+            rows.Add(new List<string>
+            {
+                item.Month.ToString("yyyy-MM", CultureInfo.InvariantCulture),
+                item.BuildingName,
+                item.FlatNumber,
+                item.OccupiedDays.ToString(),
+                item.ExpectedRent.ToString("F2"),
+                item.ReceivedRent.ToString("F2"),
+                item.Variance.ToString("F2")
+            });
+        }
+        if (items.Count > 0)
+        {
+            rows.Add(new List<string>
+            {
+                "TOTAL", "", "", "",
+                items.Sum(x => x.ExpectedRent).ToString("F2"),
+                items.Sum(x => x.ReceivedRent).ToString("F2"),
+                items.Sum(x => x.Variance).ToString("F2")
+            });
+        }
+        return XlsxHelper.BuildXlsx(rows, "Variance");
+    }
+
+    private async Task<List<VarianceReportItemViewModel>> BuildVarianceItems(
+        Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate)
+    {
+        var timelines = await BuildFlatTimelines(buildingId, apartmentId, fromDate, toDate);
+        var items = new List<VarianceReportItemViewModel>();
+        foreach (var timeline in timelines)
+        {
+            foreach (var chunk in OccupancyCalculationHelper.SplitByCalendarMonth(timeline.Start, timeline.End))
+            {
+                var occupied = timeline.Occupied
+                    .Select(x => OccupancyCalculationHelper.ClipToRange(x.Start, x.End, chunk.ChunkStart, chunk.ChunkEnd))
+                    .Where(x => x.HasValue).Select(x => x!.Value).ToList();
+                var expected = Math.Round(occupied.Sum(x => ComputeFlatRent(
+                    timeline.Apartment, timeline.RentRanges, x.Start, x.End)), 2, MidpointRounding.AwayFromZero);
+                var received = Math.Round(timeline.Payments
+                    .Where(x => x.PaymentDate.Date >= chunk.ChunkStart && x.PaymentDate.Date <= chunk.ChunkEnd)
+                    .Sum(x => x.Amount), 2, MidpointRounding.AwayFromZero);
+                var month = new DateTime(chunk.ChunkStart.Year, chunk.ChunkStart.Month, 1);
+                items.Add(new VarianceReportItemViewModel
+                {
+                    ApartmentId = timeline.Apartment.Id,
+                    BuildingId = timeline.Apartment.BuildingId,
+                    BuildingName = timeline.BuildingName,
+                    FlatNumber = timeline.Apartment.FlatNumber,
+                    Month = month,
+                    MonthLabel = month.ToString("MMM yyyy", CultureInfo.InvariantCulture),
+                    OccupiedDays = occupied.Sum(x => OccupancyCalculationHelper.InclusiveDayCount(x.Start, x.End)),
+                    ExpectedRent = expected,
+                    ReceivedRent = received,
+                    Variance = expected - received
+                });
+            }
+        }
+        return items.OrderBy(x => x.BuildingName).ThenBy(x => x.FlatNumber).ThenBy(x => x.Month).ToList();
+    }
+
     private async Task<List<OccupancyReportItemViewModel>> BuildReportItems(Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate)
+    {
+        var timelines = await BuildFlatTimelines(buildingId, apartmentId, fromDate, toDate);
+        var results = new List<OccupancyReportItemViewModel>();
+        foreach (var timeline in timelines)
+        {
+            var apartment = timeline.Apartment;
+            var aptStart = timeline.Start;
+            var totalReportDays = OccupancyCalculationHelper.InclusiveDayCount(aptStart, timeline.End);
+            var trimmedOccupied = timeline.Occupied;
+            var gaps = timeline.Gaps;
+            var flatRentRanges = timeline.RentRanges;
+            var vacantDays = gaps.Sum(g => OccupancyCalculationHelper.InclusiveDayCount(g.Start, g.End));
+            var occupiedDays = totalReportDays - vacantDays;
+
+            var expectedOccupiedRent = trimmedOccupied.Sum(x => ComputeFlatRent(apartment, flatRentRanges, x.Start, x.End));
+            var vacancyRentValue = gaps.Sum(g => ComputeFlatRent(apartment, flatRentRanges, g.Start, g.End));
+
+            var roundedExpectedOccupiedRent = Math.Round(expectedOccupiedRent, 2, MidpointRounding.AwayFromZero);
+            var roundedVacancyRentValue = Math.Round(vacancyRentValue, 2, MidpointRounding.AwayFromZero);
+
+            var (occupiedMonths, occupiedRemDays) = OccupancyCalculationHelper.GetCalendarDurationFromDayCount(aptStart, occupiedDays);
+            var (vacantMonths, vacantRemDays) = OccupancyCalculationHelper.GetCalendarDurationFromDayCount(aptStart, vacantDays);
+            var receivedRent = timeline.Payments.Sum(x => x.Amount);
+            var roundedReceivedRent = Math.Round(receivedRent, 2, MidpointRounding.AwayFromZero);
+
+            results.Add(new OccupancyReportItemViewModel
+            {
+                ApartmentId = apartment.Id,
+                FlatNumber = apartment.FlatNumber,
+                BuildingId = apartment.BuildingId,
+                BuildingName = timeline.BuildingName,
+                TotalReportDays = totalReportDays,
+                OccupiedDays = occupiedDays,
+                VacantDays = vacantDays,
+                OccupiedDurationDisplay = FormatDuration(occupiedMonths, occupiedRemDays),
+                VacantDurationDisplay = FormatDuration(vacantMonths, vacantRemDays),
+                ExpectedOccupiedRent = roundedExpectedOccupiedRent,
+                VacancyRentValue = roundedVacancyRentValue,
+                TotalPotentialRent = roundedExpectedOccupiedRent + roundedVacancyRentValue,
+                ReceivedRent = roundedReceivedRent,
+                Variance = roundedExpectedOccupiedRent - roundedReceivedRent
+            });
+        }
+
+        return results;
+    }
+
+    private async Task<List<FlatTimeline>> BuildFlatTimelines(Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate)
     {
         if (fromDate == default || toDate == default)
         {
@@ -129,7 +275,7 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
 
         if (apartments.Count == 0)
         {
-            return new List<OccupancyReportItemViewModel>();
+            return new List<FlatTimeline>();
         }
 
         var apartmentIds = apartments.Select(a => a.Id).ToList();
@@ -160,7 +306,7 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
             .GroupBy(h => h.ApartmentId)
             .ToDictionary(g => g.Key, g => g.OrderBy(h => h.EffectiveFrom).ToList());
 
-        var results = new List<OccupancyReportItemViewModel>();
+        var results = new List<FlatTimeline>();
 
         foreach (var apartment in apartments)
         {
@@ -168,7 +314,6 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
                 ? apartment.LeaseStartDate.Value.Date : rangeStart;
             if (aptStart > clampedTo) continue;
 
-            var totalReportDays = OccupancyCalculationHelper.InclusiveDayCount(aptStart, clampedTo);
             var leases = leasesByApartment.TryGetValue(apartment.Id, out var l) ? l : new List<Tenant>();
 
             var occupiedIntervals = new List<(DateTime Start, DateTime End, Tenant Lease)>();
@@ -182,44 +327,27 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
             }
 
             var (trimmedOccupied, gaps) = BuildTimeline(occupiedIntervals, aptStart, clampedTo);
-            var vacantDays = gaps.Sum(g => OccupancyCalculationHelper.InclusiveDayCount(g.Start, g.End));
-            var occupiedDays = totalReportDays - vacantDays;
-
             var flatRentRanges = rentRangesByApartment.TryGetValue(apartment.Id, out var ranges)
                 ? ranges : new List<ApartmentChargeHistory>();
-            var expectedOccupiedRent = trimmedOccupied.Sum(x => ComputeFlatRent(apartment, flatRentRanges, x.Start, x.End));
-            var vacancyRentValue = gaps.Sum(g => ComputeFlatRent(apartment, flatRentRanges, g.Start, g.End));
-
-            var roundedExpectedOccupiedRent = Math.Round(expectedOccupiedRent, 2, MidpointRounding.AwayFromZero);
-            var roundedVacancyRentValue = Math.Round(vacancyRentValue, 2, MidpointRounding.AwayFromZero);
-
-            var (occupiedMonths, occupiedRemDays) = OccupancyCalculationHelper.GetCalendarDurationFromDayCount(aptStart, occupiedDays);
-            var (vacantMonths, vacantRemDays) = OccupancyCalculationHelper.GetCalendarDurationFromDayCount(aptStart, vacantDays);
-            var receivedRent = incomeByApartment.TryGetValue(apartment.Id, out var payments)
-                ? payments.Where(x => x.PaymentDate.Date >= aptStart).Sum(x => x.Amount) : 0m;
-            var roundedReceivedRent = Math.Round(receivedRent, 2, MidpointRounding.AwayFromZero);
-
-            results.Add(new OccupancyReportItemViewModel
-            {
-                ApartmentId = apartment.Id,
-                FlatNumber = apartment.FlatNumber,
-                BuildingId = apartment.BuildingId,
-                BuildingName = buildingMap.TryGetValue(apartment.BuildingId, out var bName) ? bName : "Unknown Building",
-                TotalReportDays = totalReportDays,
-                OccupiedDays = occupiedDays,
-                VacantDays = vacantDays,
-                OccupiedDurationDisplay = FormatDuration(occupiedMonths, occupiedRemDays),
-                VacantDurationDisplay = FormatDuration(vacantMonths, vacantRemDays),
-                ExpectedOccupiedRent = roundedExpectedOccupiedRent,
-                VacancyRentValue = roundedVacancyRentValue,
-                TotalPotentialRent = roundedExpectedOccupiedRent + roundedVacancyRentValue,
-                ReceivedRent = roundedReceivedRent,
-                Variance = roundedExpectedOccupiedRent - roundedReceivedRent
-            });
+            var payments = incomeByApartment.TryGetValue(apartment.Id, out var income)
+                ? income.Where(x => x.PaymentDate.Date >= aptStart).ToList() : new List<IncomeRecord>();
+            results.Add(new FlatTimeline(apartment,
+                buildingMap.TryGetValue(apartment.BuildingId, out var name) ? name : "Unknown Building",
+                aptStart, clampedTo, trimmedOccupied, gaps, flatRentRanges, payments));
         }
 
         return results;
     }
+
+    private sealed record FlatTimeline(
+        Apartment Apartment,
+        string BuildingName,
+        DateTime Start,
+        DateTime End,
+        List<(DateTime Start, DateTime End, Tenant Lease)> Occupied,
+        List<(DateTime Start, DateTime End)> Gaps,
+        List<ApartmentChargeHistory> RentRanges,
+        List<IncomeRecord> Payments);
 
     /// <summary>
     /// Walks the range left-to-right against the occupied intervals once, producing both the
