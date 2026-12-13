@@ -123,3 +123,32 @@ Note:
      Expected Rent field by itself when that date arrives; the report
      already uses the range.
    - Staff enter the old rents themselves. We do not change your data.
+
+
+5. VARIANCE REPORT (MONTH BY MONTH)
+-----------------------------------
+
+What changed:
+   - The Occupancy Reports page now has two tabs under the filters:
+     "Occupancy" (the report you already use) and a new "Variance
+     (monthly)" tab.
+
+What it does:
+   - For the flats and dates you choose, it shows one line per flat per
+     month: occupied days, expected rent, received in bank and the
+     variance (expected minus received).
+   - Red means less rent was received than expected that month; green
+     means more was received.
+   - The boxes at the top show the totals. "Export XLSX" downloads the
+     same list to Excel with a total row.
+   - The filters are shared, so you can switch between the two tabs
+     without selecting them again.
+
+Note:
+   - Expected rent counts only occupied days, at the flat's rent for
+     each date (from the Charge History ranges). An empty month expects
+     nothing; rent received in an empty month shows as a green variance.
+   - The monthly figures add up to the variance on the Occupancy tab
+     (expected rent can differ by a few paise because each month is
+     rounded separately).
+   - Rent only. Maintenance and water can be added later if you want.
