@@ -80,6 +80,8 @@ public class IncomeController(IIncomeRecordService incomeRecordService, IUnitOfW
     ///   - Amount must be greater than 0.
     ///   - Income for an apartment is only allowed when the apartment is occupied.
     ///   - A duplicate entry (same apartment + income type + amount + payment month) is rejected.
+    /// Income cannot predate the linked flat's ARDH lease start. On update this rule applies only
+    /// when the payment date or flat changes; existing income and status-only edits are unaffected.
     /// </remarks>
     [HttpPost]
     [SwaggerResponse(200, "Income record created successfully.")]
@@ -106,6 +108,8 @@ public class IncomeController(IIncomeRecordService incomeRecordService, IUnitOfW
     ///   - Amount must be greater than 0.
     ///   - Income for an apartment is only allowed when the apartment is occupied.
     ///   - A duplicate entry (same apartment + income type + amount + payment month) is rejected.
+    /// Income cannot predate the linked flat's ARDH lease start. On update this rule applies only
+    /// when the payment date or flat changes; existing income and status-only edits are unaffected.
     /// </remarks>
     [HttpPut("{id:guid}")]
     [SwaggerResponse(200, "Income record updated successfully.")]

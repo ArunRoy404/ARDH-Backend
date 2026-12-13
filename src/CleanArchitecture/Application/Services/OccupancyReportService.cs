@@ -53,7 +53,7 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
         return new OccupancyReportSummaryViewModel
         {
             ApartmentCount = items.Count,
-            TotalReportDays = items.Count > 0 ? items[0].TotalReportDays : 0,
+            TotalReportDays = OccupancyCalculationHelper.InclusiveDayCount(fromDate.Date, OccupancyCalculationHelper.ClampToToday(toDate)),
             TotalOccupiedDays = items.Sum(x => x.OccupiedDays),
             TotalVacantDays = items.Sum(x => x.VacantDays),
             TotalExpectedOccupiedRent = items.Sum(x => x.ExpectedOccupiedRent),
@@ -141,7 +141,7 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
             x.IncomeType == IncomeType.Rent);
         var incomeByApartment = incomeRecords
             .GroupBy(x => x.ApartmentId!.Value)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+            .ToDictionary(g => g.Key, g => g.ToList());
 
         var buildingIds = apartments.Select(a => a.BuildingId).Distinct().ToList();
 
@@ -164,24 +164,28 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
             .GroupBy(h => h.TenantId)
             .ToDictionary(g => g.Key, g => g.OrderBy(h => h.EffectiveFrom).ToList());
 
-        var totalReportDays = OccupancyCalculationHelper.InclusiveDayCount(rangeStart, clampedTo);
         var results = new List<OccupancyReportItemViewModel>();
 
         foreach (var apartment in apartments)
         {
+            var aptStart = apartment.LeaseStartDate.HasValue && apartment.LeaseStartDate.Value.Date > rangeStart
+                ? apartment.LeaseStartDate.Value.Date : rangeStart;
+            if (aptStart > clampedTo) continue;
+
+            var totalReportDays = OccupancyCalculationHelper.InclusiveDayCount(aptStart, clampedTo);
             var leases = leasesByApartment.TryGetValue(apartment.Id, out var l) ? l : new List<Tenant>();
 
             var occupiedIntervals = new List<(DateTime Start, DateTime End, Tenant Lease)>();
             foreach (var lease in leases)
             {
-                var clip = OccupancyCalculationHelper.ClipToRange(lease.LeaseStartDate, lease.LeaseEndDate, rangeStart, clampedTo);
+                var clip = OccupancyCalculationHelper.ClipToRange(lease.LeaseStartDate, lease.LeaseEndDate, aptStart, clampedTo);
                 if (clip.HasValue)
                 {
                     occupiedIntervals.Add((clip.Value.Start, clip.Value.End, lease));
                 }
             }
 
-            var (trimmedOccupied, gaps) = BuildTimeline(occupiedIntervals, rangeStart, clampedTo);
+            var (trimmedOccupied, gaps) = BuildTimeline(occupiedIntervals, aptStart, clampedTo);
             var vacantDays = gaps.Sum(g => OccupancyCalculationHelper.InclusiveDayCount(g.Start, g.End));
             var occupiedDays = totalReportDays - vacantDays;
 
@@ -191,9 +195,10 @@ public class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancyReportSe
             var roundedExpectedOccupiedRent = Math.Round(expectedOccupiedRent, 2, MidpointRounding.AwayFromZero);
             var roundedVacancyRentValue = Math.Round(vacancyRentValue, 2, MidpointRounding.AwayFromZero);
 
-            var (occupiedMonths, occupiedRemDays) = OccupancyCalculationHelper.GetCalendarDurationFromDayCount(rangeStart, occupiedDays);
-            var (vacantMonths, vacantRemDays) = OccupancyCalculationHelper.GetCalendarDurationFromDayCount(rangeStart, vacantDays);
-            var receivedRent = incomeByApartment.GetValueOrDefault(apartment.Id);
+            var (occupiedMonths, occupiedRemDays) = OccupancyCalculationHelper.GetCalendarDurationFromDayCount(aptStart, occupiedDays);
+            var (vacantMonths, vacantRemDays) = OccupancyCalculationHelper.GetCalendarDurationFromDayCount(aptStart, vacantDays);
+            var receivedRent = incomeByApartment.TryGetValue(apartment.Id, out var payments)
+                ? payments.Where(x => x.PaymentDate.Date >= aptStart).Sum(x => x.Amount) : 0m;
             var roundedReceivedRent = Math.Round(receivedRent, 2, MidpointRounding.AwayFromZero);
 
             results.Add(new OccupancyReportItemViewModel

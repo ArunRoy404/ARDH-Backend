@@ -751,7 +751,8 @@ public class BulkUploadService(
             ExpectedRent = GetDecimal(row, h, "ExpectedRent", "ExpectedRent", 0m, errors),
             MaintenanceCharge = GetDecimal(row, h, "MaintenanceCharge", "MaintenanceCharge", 0m, errors),
             WaterCharge = GetDecimal(row, h, "WaterCharge", "WaterCharge", 0m, errors),
-            Notes = GetOptional(row, h, "Notes")
+            Notes = GetOptional(row, h, "Notes"),
+            LeaseStartDate = GetDate(row, h, "LeaseStartDate", "LeaseStartDate", errors)?.Date
         };
 
         return (errors.Count > 0 ? null : req, errors);
@@ -1414,8 +1415,8 @@ public class BulkUploadService(
     private static List<List<string>> TemplateRows(string module) => module.ToLowerInvariant() switch
     {
         "apartments" => BuildTemplate(
-            new[] { "BuildingName", "OwnerName", "NestawayId", "FlatNumber", "Floor", "ApartmentType", "AreaSqft", "Bedrooms", "Bathrooms", "HasBalcony", "ParkingSlot", "ExpectedRent", "MaintenanceCharge", "WaterCharge", "Notes" },
-            new[] { "Grand Plaza Towers", "Rahul Verma", "NEST-BULK-001", "999", "9", "3 BHK", "1100", "3", "2", "true", "P-99", "45000", "3000", "500", "Bulk upload sample apartment" }),
+            new[] { "BuildingName", "OwnerName", "NestawayId", "FlatNumber", "Floor", "ApartmentType", "AreaSqft", "Bedrooms", "Bathrooms", "HasBalcony", "ParkingSlot", "ExpectedRent", "MaintenanceCharge", "WaterCharge", "Notes", "LeaseStartDate" },
+            new[] { "Grand Plaza Towers", "Rahul Verma", "NEST-BULK-001", "999", "9", "3 BHK", "1100", "3", "2", "true", "P-99", "45000", "3000", "500", "Bulk upload sample apartment", "" }),
 
         "tenants" => BuildTemplate(
             new[] { "BuildingName", "FlatNumber", "FullName", "Phone", "Email", "IdType", "IdNumber", "IdProofAttachmentUrl", "MoveInDate", "LeaseStartDate", "LeaseEndDate", "MonthlyRent", "SecurityDeposit", "EmergencyContactName", "EmergencyContactPhone", "Status", "Notes" },
@@ -1453,6 +1454,7 @@ public class BulkUploadService(
         {
             case "apartments":
                 List("ApartmentType", ReferenceLists.ApartmentTypes);
+                List("LeaseStartDate", new[] { "Optional ARDH lease start: YYYY-MM-DD, today or earlier; empty = no lease start." });
                 break;
             case "tenants":
                 EnumColumn<OwnerIdType>("IdType");

@@ -103,6 +103,7 @@ public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, 
                 ExpectedRent = x.ExpectedRent,
                 MaintenanceCharge = x.MaintenanceCharge,
                 WaterCharge = x.WaterCharge,
+                LeaseStartDate = x.LeaseStartDate,
                 Notes = x.Notes,
                 CurrentTenantId = x.CurrentTenantId,
                 CurrentTenantName = x.CurrentTenantId.HasValue && tenantMap.TryGetValue(x.CurrentTenantId.Value, out var tn) ? tn : null,
@@ -176,7 +177,7 @@ public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, 
         var list = query.ToList();
 
         var rows = new List<List<string>>();
-        var headers = new List<string> { "BuildingName", "OwnerName", "NestawayId", "FlatNumber", "Floor", "ApartmentType", "AreaSqft", "Bedrooms", "Bathrooms", "HasBalcony", "ParkingSlot", "ExpectedRent", "MaintenanceCharge", "WaterCharge", "Notes" };
+        var headers = new List<string> { "BuildingName", "OwnerName", "NestawayId", "FlatNumber", "Floor", "ApartmentType", "AreaSqft", "Bedrooms", "Bathrooms", "HasBalcony", "ParkingSlot", "ExpectedRent", "MaintenanceCharge", "WaterCharge", "Notes", "LeaseStartDate" };
         rows.Add(headers);
 
         foreach (var a in list)
@@ -197,7 +198,8 @@ public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, 
                 a.ExpectedRent.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 a.MaintenanceCharge.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 a.WaterCharge.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                a.Notes ?? string.Empty
+                a.Notes ?? string.Empty,
+                a.LeaseStartDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
             });
         }
 
@@ -273,6 +275,7 @@ public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, 
             ExpectedRent = apartment.ExpectedRent,
             MaintenanceCharge = apartment.MaintenanceCharge,
             WaterCharge = apartment.WaterCharge,
+            LeaseStartDate = apartment.LeaseStartDate,
             Notes = apartment.Notes,
             CurrentTenantId = apartment.CurrentTenantId,
             CurrentTenantName = currentTenant?.FullName,
@@ -333,6 +336,7 @@ public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, 
             ExpectedRent = request.ExpectedRent,
             MaintenanceCharge = request.MaintenanceCharge,
             WaterCharge = request.WaterCharge,
+            LeaseStartDate = request.LeaseStartDate?.Date,
             Notes = request.Notes,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow,
@@ -442,6 +446,7 @@ public class ApartmentService(IUnitOfWork unitOfWork, ICurrentUser currentUser, 
         apartment.ExpectedRent = request.ExpectedRent;
         apartment.MaintenanceCharge = request.MaintenanceCharge;
         apartment.WaterCharge = request.WaterCharge;
+        apartment.LeaseStartDate = request.LeaseStartDate?.Date;
         apartment.Notes = request.Notes;
 
         if (request.AreaSqft.HasValue) apartment.AreaSqft = request.AreaSqft.Value;

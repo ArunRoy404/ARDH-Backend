@@ -12,6 +12,11 @@ public class ApartmentCreateRequestValidation : AbstractValidator<ApartmentCreat
             .Must(value => ReferenceLists.TryMatch(ReferenceLists.ApartmentTypes, value, out _))
             .WithMessage(x => ReferenceLists.InvalidValue(x.ApartmentType, "Apartment Type", ReferenceLists.ApartmentTypes));
 
+        RuleFor(x => x.LeaseStartDate)
+            // One day of leeway: "today" in India (UTC+5:30) is already tomorrow in UTC until 05:30.
+            .Must(value => !value.HasValue || value.Value.Date <= DateTime.UtcNow.Date.AddDays(1))
+            .WithMessage("ARDH lease start date cannot be in the future.");
+
         RuleFor(x => x.BuildingId)
             .NotEmpty().WithMessage("Building ID is required.");
 

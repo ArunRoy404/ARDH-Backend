@@ -243,6 +243,10 @@ namespace CleanArchitecture.Infrastructure.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("LeaseStartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("lease_start_date");
+
                     b.Property<decimal>("MaintenanceCharge")
                         .HasColumnType("decimal(12,2)")
                         .HasColumnName("maintenance_charge");

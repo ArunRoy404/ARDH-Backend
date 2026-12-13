@@ -82,6 +82,10 @@ public class ApartmentConfiguration : IEntityTypeConfiguration<Apartment>
             .HasColumnType("decimal(12,2)")
             .IsRequired();
 
+        builder.Property(e => e.LeaseStartDate)
+            .HasColumnName("lease_start_date")
+            .HasColumnType("date");
+
         builder.Property(e => e.Notes)
             .HasColumnName("notes")
             .HasColumnType("text");

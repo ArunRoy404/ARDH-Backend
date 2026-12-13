@@ -256,6 +256,8 @@ public class IncomeRecordService(
 
         await EnsureNoDuplicate(apartmentId: request.ApartmentId, incomeType, amount, paymentDate, excludeId: null);
 
+        await EnsureApartmentLeaseStart(request.ApartmentId, paymentDate);
+
         var userId = _currentUser.GetCurrentUserId();
 
         var record = new IncomeRecord
@@ -363,6 +365,11 @@ public class IncomeRecordService(
             await EnsureNoDuplicate(request.ApartmentId, incomeType, amount, paymentDate, excludeId: id);
         }
 
+        if (paymentDate.Date != record.PaymentDate.Date || request.ApartmentId != record.ApartmentId)
+        {
+            await EnsureApartmentLeaseStart(request.ApartmentId, paymentDate);
+        }
+
         var userId = _currentUser.GetCurrentUserId();
 
         record.IncomeEntity = incomeEntity;
@@ -412,6 +419,18 @@ public class IncomeRecordService(
                 "Payment Overdue",
                 $"A payment of {record.Amount:N0} ({record.IncomeType}) is overdue.",
                 cancellationToken);
+        }
+    }
+
+    private async Task EnsureApartmentLeaseStart(Guid? apartmentId, DateTime paymentDate)
+    {
+        if (!apartmentId.HasValue) return;
+
+        var apartment = await _unitOfWork.ApartmentRepository.FirstOrDefaultAsync(x => x.Id == apartmentId.Value);
+        if (apartment?.LeaseStartDate is DateTime leaseStart && paymentDate.Date < leaseStart.Date)
+        {
+            throw IncomeRecordException.BadRequestException(
+                $"Income for flat {apartment.FlatNumber} cannot be dated before its ARDH lease start ({leaseStart:dd/MM/yyyy}).");
         }
     }
 

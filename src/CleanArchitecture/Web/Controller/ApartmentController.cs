@@ -101,6 +101,10 @@ public class ApartmentController(IApartmentService apartmentService, IUnitOfWork
     /// <summary>
     /// [AP-04] Updates details of an existing apartment.
     /// </summary>
+    /// <remarks>
+    /// This update replaces leaseStartDate. Omitting it or sending null clears the ARDH lease start.
+    /// Deploy with the J2 frontend form, which always sends this field.
+    /// </remarks>
     [HttpPut("{id}")]
     [SwaggerResponse(200, "Apartment updated successfully.")]
     [SwaggerResponse(400, "Invalid request, the specified building/owner does not exist, or the flat number already exists in this building.")]

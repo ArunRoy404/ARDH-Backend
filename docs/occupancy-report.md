@@ -139,3 +139,9 @@ New module: `occupancy_reports`, defaulted to `admin` and `property_manager` rol
 - **Historical accuracy depends on lease data being clean going forward.** Two active leases can no longer be created overlapping, but pre-existing overlapping data (if any existed before this feature shipped) is handled defensively — the earlier-starting lease claims the contested days first — rather than double-counting, but it won't retroactively fix bad historical dates.
 - **A tenant's own `MonthlyRent` can still be edited directly on their record** (as opposed to being tracked automatically) — the system now keeps history for that going forward, but only for changes made through the normal update flow.
 - **Report generation loads all matching apartments into memory** before paginating, the same pattern the existing Income/Expense reports already use — fine at the scale of a single portfolio, not built for huge multi-tenant deployments.
+
+## ARDH lease start
+
+An apartment's optional `LeaseStartDate` (ARDH Lease Start) is the date ARDH took it over from the owner, separate from a tenant's lease start. Its report window begins at the later of this date and `fromDate`; earlier days are neither occupied nor vacant. Days, durations, expected/vacancy rent and received rent all use that apartment window. A flat whose ARDH lease starts after the clamped end date is omitted. Summary `TotalReportDays` always describes the full selected range clamped to today, including when no flats qualify. Flats without this date keep their existing calculations.
+
+Existing income is unchanged. New income (including bulk upload), and edits that change its date or flat, cannot be dated before the linked flat's ARDH lease start. Other edits and status-only updates remain allowed by this rule. Tenants are not blocked.
