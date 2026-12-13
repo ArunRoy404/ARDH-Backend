@@ -23,6 +23,7 @@ public class VendorController(IVendorService vendorService, IUnitOfWork unitOfWo
     /// <summary>
     /// [V-01] Retrieves a paginated list of vendors with optional search and filters.
     /// </summary>
+    /// <remarks>Optional sortBy: name, company, phone, service, status. sortDir: asc or desc (default asc). Omit sortBy to preserve existing order. Invalid input returns 400.</remarks>
     [HttpGet]
     [SwaggerResponse(200, "List of vendors retrieved successfully.", typeof(PaginatedList<VendorViewModel>))]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -32,9 +33,11 @@ public class VendorController(IVendorService vendorService, IUnitOfWork unitOfWo
         [FromQuery] string? search = null,
         [FromQuery] string? vendorType = null,
         [FromQuery] VendorStatus? status = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null)
     {
-        var vendors = await _vendorService.GetPaginated(page, pageSize, search, vendorType, status, cancellationToken);
+        var vendors = await _vendorService.GetPaginated(page, pageSize, search, vendorType, status, cancellationToken, sortBy, sortDir);
         return Ok(vendors);
     }
 

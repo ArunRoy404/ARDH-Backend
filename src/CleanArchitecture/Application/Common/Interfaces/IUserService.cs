@@ -11,7 +11,7 @@ namespace CleanArchitecture.Application.Common.Interfaces;
 public interface IUserService
 {
     Task<List<UserViewModel>> Get(CancellationToken cancellationToken);
-    Task<PaginatedList<UserViewModel>> GetPaginated(int page, int pageSize, string? search, UserRole? role, bool? isActive, CancellationToken cancellationToken);
+    Task<PaginatedList<UserViewModel>> GetPaginated(int page, int pageSize, string? search, UserRole? role, bool? isActive, CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null);
     Task<UserViewModel> GetById(Guid id, CancellationToken cancellationToken);
     Task Create(UserCreateRequest request, CancellationToken cancellationToken);
     Task Update(UserUpdateRequest request, CancellationToken cancellationToken);

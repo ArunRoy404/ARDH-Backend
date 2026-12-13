@@ -17,7 +17,7 @@ public interface IEquipmentService
         Guid? buildingId,
         string? type,
         string? status,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null);
 
     Task<EquipmentViewModel> GetById(Guid id, CancellationToken cancellationToken);
 
@@ -26,7 +26,7 @@ public interface IEquipmentService
         Guid? buildingId,
         string? type,
         string? status,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null);
 
     Task Create(EquipmentCreateRequest request, CancellationToken cancellationToken);
 

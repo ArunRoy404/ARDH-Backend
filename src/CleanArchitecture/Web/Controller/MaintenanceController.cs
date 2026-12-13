@@ -25,6 +25,7 @@ public class MaintenanceController(IMaintenanceRequestService maintenanceRequest
     /// <summary>
     /// [M-01] Retrieves all maintenance requests with support for pagination, search, and filters.
     /// </summary>
+    /// <remarks>Optional sortBy: title, category, building, flat, priority, vendor, status. sortDir: asc or desc (default asc). Omit sortBy to preserve existing order. Invalid input returns 400.</remarks>
     [HttpGet]
     [SwaggerResponse(200, "List of maintenance requests retrieved successfully.", typeof(PaginatedList<MaintenanceRequestViewModel>))]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -39,16 +40,19 @@ public class MaintenanceController(IMaintenanceRequestService maintenanceRequest
         [FromQuery] Guid? vendorId = null,
         [FromQuery] Guid? equipmentId = null,
         [FromQuery] Guid? apartmentId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null)
     {
         var result = await _maintenanceRequestService.GetPaginated(
-            page, pageSize, search, status, priority, category, buildingId, vendorId, equipmentId, apartmentId, cancellationToken);
+            page, pageSize, search, status, priority, category, buildingId, vendorId, equipmentId, apartmentId, cancellationToken, sortBy, sortDir);
         return Ok(result);
     }
 
     /// <summary>
     /// [M-09] Exports maintenance requests to XLSX with the same filters as the list endpoint.
     /// </summary>
+    /// <remarks>Optional sortBy: title, category, building, flat, priority, vendor, status. sortDir: asc or desc (default asc). Omit sortBy to preserve existing order. Invalid input returns 400.</remarks>
     [HttpGet("download-xlsx")]
     [SwaggerResponse(200, "XLSX file containing filtered maintenance requests.")]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -61,10 +65,12 @@ public class MaintenanceController(IMaintenanceRequestService maintenanceRequest
         [FromQuery] Guid? vendorId = null,
         [FromQuery] Guid? equipmentId = null,
         [FromQuery] Guid? apartmentId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null)
     {
         var bytes = await _maintenanceRequestService.ExportToXlsx(
-            search, status, priority, category, buildingId, vendorId, equipmentId, apartmentId, cancellationToken);
+            search, status, priority, category, buildingId, vendorId, equipmentId, apartmentId, cancellationToken, sortBy, sortDir);
         return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "maintenance_requests.xlsx");
     }
 

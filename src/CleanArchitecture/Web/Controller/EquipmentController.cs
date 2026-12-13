@@ -24,6 +24,7 @@ public class EquipmentController(IEquipmentService equipmentService, IUnitOfWork
     /// <summary>
     /// [E-01] Retrieves a paginated list of equipment with optional search and filters.
     /// </summary>
+    /// <remarks>Optional sortBy: name, type, building, brand, status. sortDir: asc or desc (default asc). Omit sortBy to preserve existing order. Invalid input returns 400.</remarks>
     [HttpGet]
     [SwaggerResponse(200, "List of equipment retrieved successfully.", typeof(PaginatedList<EquipmentViewModel>))]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -34,15 +35,18 @@ public class EquipmentController(IEquipmentService equipmentService, IUnitOfWork
         [FromQuery] Guid? buildingId = null,
         [FromQuery] string? type = null,
         [FromQuery] string? status = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null)
     {
-        var equipment = await _equipmentService.GetPaginated(page, pageSize, search, buildingId, type, status, cancellationToken);
+        var equipment = await _equipmentService.GetPaginated(page, pageSize, search, buildingId, type, status, cancellationToken, sortBy, sortDir);
         return Ok(equipment);
     }
 
     /// <summary>
     /// [E-07] Exports equipment to XLSX with the same filters as the list endpoint.
     /// </summary>
+    /// <remarks>Optional sortBy: name, type, building, brand, status. sortDir: asc or desc (default asc). Omit sortBy to preserve existing order. Invalid input returns 400.</remarks>
     [HttpGet("download-xlsx")]
     [SwaggerResponse(200, "XLSX file containing filtered equipment.")]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -51,9 +55,11 @@ public class EquipmentController(IEquipmentService equipmentService, IUnitOfWork
         [FromQuery] Guid? buildingId = null,
         [FromQuery] string? type = null,
         [FromQuery] string? status = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null)
     {
-        var bytes = await _equipmentService.ExportToXlsx(search, buildingId, type, status, cancellationToken);
+        var bytes = await _equipmentService.ExportToXlsx(search, buildingId, type, status, cancellationToken, sortBy, sortDir);
         return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "equipment.xlsx");
     }
 

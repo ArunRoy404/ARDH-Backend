@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 
 namespace CleanArchitecture.Application.Services;
 
-public class UserService(
+public partial class UserService(
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
     INotificationService notificationService,
@@ -53,7 +53,7 @@ public class UserService(
         }).ToList();
     }
 
-    public async Task<PaginatedList<UserViewModel>> GetPaginated(int page, int pageSize, string? search, UserRole? role, bool? isActive, CancellationToken cancellationToken)
+    public async Task<PaginatedList<UserViewModel>> GetPaginated(int page, int pageSize, string? search, UserRole? role, bool? isActive, CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         var allUsers = await _unitOfWork.UserRepository.GetAllAsync();
         var userMap = allUsers.ToDictionary(u => u.Id, u => u.Name);
@@ -80,7 +80,7 @@ public class UserService(
         }
 
         var totalCount = query.Count();
-        var pageEntities = query
+        var pageEntities = SortRows(query, sortBy, sortDir)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();

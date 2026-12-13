@@ -24,6 +24,7 @@ public class UserController(IUserService userService, IUnitOfWork unitOfWork) : 
     /// <summary>
     /// [U-01] Retrieves a paginated, filtered list of all users.
     /// </summary>
+    /// <remarks>Optional sortBy: name, phone, email, city, role, receiveEmailNotifications, status. sortDir: asc or desc (default asc). Omit sortBy to preserve existing order. Invalid input returns 400.</remarks>
     [HttpGet]
     [SwaggerResponse(200, "List of users retrieved successfully.", typeof(PaginatedList<UserViewModel>))]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -34,9 +35,11 @@ public class UserController(IUserService userService, IUnitOfWork unitOfWork) : 
         [FromQuery] string? search = null,
         [FromQuery] UserRole? role = null,
         [FromQuery(Name = "is_active")] bool? isActive = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null)
     {
-        var users = await _userService.GetPaginated(page, pageSize, search, role, isActive, cancellationToken);
+        var users = await _userService.GetPaginated(page, pageSize, search, role, isActive, cancellationToken, sortBy, sortDir);
         return Ok(users);
     }
 

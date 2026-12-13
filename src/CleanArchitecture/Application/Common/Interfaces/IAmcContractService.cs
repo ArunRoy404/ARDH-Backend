@@ -19,7 +19,7 @@ public interface IAmcContractService
         AmcContractType? contractType,
         Guid? vendorId,
         Guid? equipmentId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null);
 
     Task<AmcContractViewModel> GetById(Guid id, CancellationToken cancellationToken);
 

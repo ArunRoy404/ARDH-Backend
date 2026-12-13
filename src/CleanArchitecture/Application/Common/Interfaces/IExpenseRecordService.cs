@@ -25,7 +25,8 @@ public interface IExpenseRecordService
         DateTime? endDate,
         CancellationToken cancellationToken,
         string? sortBy = null,
-        string? sortDir = null);
+        string? sortDir = null,
+        bool reportSort = false);
 
     Task<ExpenseRecordViewModel> GetById(Guid id, CancellationToken cancellationToken);
 
@@ -49,5 +50,6 @@ public interface IExpenseRecordService
         DateTime? endDate,
         CancellationToken cancellationToken,
         string? sortBy = null,
-        string? sortDir = null);
+        string? sortDir = null,
+        bool reportSort = false);
 }

@@ -15,7 +15,7 @@ public interface IVendorService
         string? search,
         string? vendorType,
         VendorStatus? status,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null);
 
     Task<VendorViewModel> GetById(Guid id, CancellationToken cancellationToken);
 

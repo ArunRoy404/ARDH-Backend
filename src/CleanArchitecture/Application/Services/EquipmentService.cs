@@ -15,7 +15,7 @@ using CleanArchitecture.Shared.Models.Building;
 
 namespace CleanArchitecture.Application.Services;
 
-public class EquipmentService(
+public partial class EquipmentService(
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
     INotificationService notificationService) : IEquipmentService
@@ -31,7 +31,7 @@ public class EquipmentService(
         Guid? buildingId,
         string? type,
         string? status,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -75,8 +75,7 @@ public class EquipmentService(
         }
 
         var totalItems = query.Count();
-        var pageEntities = query
-            .OrderByDescending(x => x.CreatedAt)
+        var pageEntities = SortRows(query, sortBy, sortDir, buildingMap)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();
@@ -110,7 +109,7 @@ public class EquipmentService(
         Guid? buildingId,
         string? type,
         string? status,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         var equipmentList = await _unitOfWork.EquipmentRepository.GetAllAsync();
         var buildings = await _unitOfWork.BuildingRepository.GetAllAsync();
@@ -147,7 +146,7 @@ public class EquipmentService(
                 (buildingMap.ContainsKey(x.BuildingId) && buildingMap[x.BuildingId].ToLower().Contains(searchLower)));
         }
 
-        var list = query.OrderByDescending(x => x.CreatedAt).ToList();
+        var list = SortRows(query, sortBy, sortDir, buildingMap).ToList();
 
         var rows = new List<List<string>>();
         var headers = new List<string> { "BuildingName", "Name", "Type", "Brand", "Model", "SerialNumber", "InstallDate", "WarrantyExpiryDate", "Status", "Notes", "AttachmentUrl" };

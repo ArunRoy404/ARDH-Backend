@@ -11,7 +11,7 @@ using CleanArchitecture.Shared.Models.Vendor;
 
 namespace CleanArchitecture.Application.Services;
 
-public class VendorService(
+public partial class VendorService(
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
     INotificationService notificationService) : IVendorService
@@ -26,7 +26,7 @@ public class VendorService(
         string? search,
         string? vendorType,
         VendorStatus? status,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -59,8 +59,7 @@ public class VendorService(
         }
 
         var totalItems = query.Count();
-        var pageEntities = query
-            .OrderByDescending(x => x.CreatedAt)
+        var pageEntities = SortRows(query, sortBy, sortDir)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();

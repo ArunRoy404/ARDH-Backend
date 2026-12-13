@@ -30,7 +30,9 @@ public class ReportService(
         DateTime? endDate,
         int page,
         int pageSize,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null)
         => _incomeRecordService.GetPaginated(
             page,
             pageSize,
@@ -41,7 +43,7 @@ public class ReportService(
             apartmentId: null,
             startDate: startDate,
             endDate: endDate,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken, sortBy: sortBy, sortDir: sortDir, reportSort: true);
 
     public Task<PaginatedList<ExpenseRecordViewModel>> GetExpenseReport(
         Guid? buildingId,
@@ -49,7 +51,9 @@ public class ReportService(
         DateTime? endDate,
         int page,
         int pageSize,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null)
         => _expenseRecordService.GetPaginated(
             page,
             pageSize,
@@ -62,7 +66,7 @@ public class ReportService(
             apartmentId: null,
             startDate: startDate,
             endDate: endDate,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken, sortBy: sortBy, sortDir: sortDir, reportSort: true);
 
     public async Task<ReportStatsViewModel> GetReportStats(
         Guid? buildingId,
@@ -100,7 +104,9 @@ public class ReportService(
         Guid? buildingId,
         DateTime? startDate,
         DateTime? endDate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null)
     {
         var typeLower = type?.Trim().ToLower() ?? "combined";
 
@@ -113,7 +119,7 @@ public class ReportService(
                 buildingId: buildingId,
                 startDate: startDate,
                 endDate: endDate,
-                cancellationToken: cancellationToken);
+                cancellationToken: cancellationToken, sortBy: sortBy, sortDir: sortDir, reportSort: true);
         }
 
         if (typeLower is "expense" or "expenses")
@@ -127,7 +133,7 @@ public class ReportService(
                 vendorId: null,
                 startDate: startDate,
                 endDate: endDate,
-                cancellationToken: cancellationToken);
+                cancellationToken: cancellationToken, sortBy: sortBy, sortDir: sortDir, reportSort: true);
         }
 
         if (typeLower != "combined")

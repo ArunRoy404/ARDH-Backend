@@ -15,7 +15,7 @@ using CleanArchitecture.Shared.Models.Vendor;
 
 namespace CleanArchitecture.Application.Services;
 
-public class AmcContractService(
+public partial class AmcContractService(
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
     INotificationService notificationService) : IAmcContractService
@@ -32,7 +32,7 @@ public class AmcContractService(
         AmcContractType? contractType,
         Guid? vendorId,
         Guid? equipmentId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -83,8 +83,7 @@ public class AmcContractService(
         }
 
         var totalItems = query.Count();
-        var pageEntities = query
-            .OrderByDescending(x => x.CreatedAt)
+        var pageEntities = SortRows(query, sortBy, sortDir, equipmentMap, vendorMap)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();

@@ -41,7 +41,8 @@ public partial class IncomeRecordService(
         CancellationToken cancellationToken,
         Guid? ownerId = null,
         string? sortBy = null,
-        string? sortDir = null)
+        string? sortDir = null,
+        bool reportSort = false)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -49,7 +50,7 @@ public partial class IncomeRecordService(
         var query = await GetFilteredRecords(search, incomeType, status, buildingId, apartmentId, ownerId, startDate, endDate);
 
         var totalItems = query.Count();
-        var sorted = await SortRows(query, sortBy, sortDir);
+        var sorted = await SortRows(query, sortBy, sortDir, reportSort);
         var pageEntities = sorted
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -678,7 +679,8 @@ public partial class IncomeRecordService(
         Guid? apartmentId = null,
         Guid? ownerId = null,
         string? sortBy = null,
-        string? sortDir = null)
+        string? sortDir = null,
+        bool reportSort = false)
     {
         var query = await GetFilteredRecords(search, incomeType, status, buildingId, apartmentId, ownerId, startDate, endDate);
         var buildings = await _unitOfWork.BuildingRepository.GetAllAsync();
@@ -687,7 +689,7 @@ public partial class IncomeRecordService(
         var buildingMap = buildings.ToDictionary(b => b.Id, b => b.BuildingName);
         var apartmentMap = apartments.ToDictionary(a => a.Id, a => a.FlatNumber);
 
-        var list = (await SortRows(query, sortBy, sortDir)).ToList();
+        var list = (await SortRows(query, sortBy, sortDir, reportSort)).ToList();
 
         var rows = new List<List<string>>();
         var headers = new List<string> { "IncomeEntity", "IncomeType", "Amount", "BuildingName", "FlatNumber", "PaymentDate", "PaymentMethod", "TransactionReference", "Status", "Notes", "AttachmentUrl" };

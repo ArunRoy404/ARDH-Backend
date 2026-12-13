@@ -23,6 +23,7 @@ public class OwnerController(IOwnerService ownerService, IUnitOfWork unitOfWork)
     /// <summary>
     /// [O-01] Retrieves a paginated, filtered list of all owners.
     /// </summary>
+    /// <remarks>Optional sortBy: fullName, phone, email, city, status. sortDir: asc or desc (default asc). Omit sortBy to preserve existing order. Invalid input returns 400.</remarks>
     [HttpGet]
     [SwaggerResponse(200, "List of owners retrieved successfully.", typeof(PaginatedList<OwnerViewModel>))]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -31,24 +32,29 @@ public class OwnerController(IOwnerService ownerService, IUnitOfWork unitOfWork)
         [FromQuery] int pageSize = 10,
         [FromQuery] string? search = null,
         [FromQuery] OwnerStatus? status = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null)
     {
-        var owners = await _ownerService.GetPaginated(page, pageSize, search, status, cancellationToken);
+        var owners = await _ownerService.GetPaginated(page, pageSize, search, status, cancellationToken, sortBy, sortDir);
         return Ok(owners);
     }
 
     /// <summary>
     /// [O-06] Exports owners to XLSX with the same filters as the list endpoint.
     /// </summary>
+    /// <remarks>Optional sortBy: fullName, phone, email, city, status. sortDir: asc or desc (default asc). Omit sortBy to preserve existing order. Invalid input returns 400.</remarks>
     [HttpGet("download-xlsx")]
     [SwaggerResponse(200, "XLSX file containing filtered owners.")]
     [SwaggerResponse(401, "Unauthorized access.")]
     public async Task<IActionResult> DownloadXlsx(
         [FromQuery] string? search = null,
         [FromQuery] OwnerStatus? status = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null)
     {
-        var bytes = await _ownerService.ExportToXlsx(search, status, cancellationToken);
+        var bytes = await _ownerService.ExportToXlsx(search, status, cancellationToken, sortBy, sortDir);
         return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "owners.xlsx");
     }
 

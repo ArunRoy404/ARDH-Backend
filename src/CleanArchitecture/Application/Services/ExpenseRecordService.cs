@@ -44,7 +44,8 @@ public partial class ExpenseRecordService(
         DateTime? endDate,
         CancellationToken cancellationToken,
         string? sortBy = null,
-        string? sortDir = null)
+        string? sortDir = null,
+        bool reportSort = false)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -73,7 +74,7 @@ public partial class ExpenseRecordService(
         }
 
         var totalItems = query.Count();
-        var sorted = await SortRows(query, sortBy, sortDir);
+        var sorted = await SortRows(query, sortBy, sortDir, reportSort);
         var pageEntities = sorted
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -604,7 +605,8 @@ public partial class ExpenseRecordService(
         DateTime? endDate,
         CancellationToken cancellationToken,
         string? sortBy = null,
-        string? sortDir = null)
+        string? sortDir = null,
+        bool reportSort = false)
     {
         var records = await _unitOfWork.ExpenseRecordRepository.GetAllAsync();
         var buildings = await _unitOfWork.BuildingRepository.GetAllAsync();
@@ -666,7 +668,7 @@ public partial class ExpenseRecordService(
             );
         }
 
-        var list = (await SortRows(query, sortBy, sortDir)).ToList();
+        var list = (await SortRows(query, sortBy, sortDir, reportSort)).ToList();
 
         var rows = new List<List<string>>();
         var headers = new List<string> { "Category", "ExpenseHead", "SpecificItem", "VendorName", "Nature", "Amount", "Entity", "BuildingName", "FlatNumber", "ExpenseDate", "PaymentMethod", "Status", "Reference", "AttachmentUrl", "Description", "TankerNumber", "TimeOfDelivery", "DeliveryDriverName", "ManagerInAttendance", "LitersFilled" };

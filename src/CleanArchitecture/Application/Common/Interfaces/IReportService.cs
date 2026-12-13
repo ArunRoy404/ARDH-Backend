@@ -16,7 +16,9 @@ public interface IReportService
         DateTime? endDate,
         int page,
         int pageSize,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null);
 
     Task<PaginatedList<ExpenseRecordViewModel>> GetExpenseReport(
         Guid? buildingId,
@@ -24,7 +26,9 @@ public interface IReportService
         DateTime? endDate,
         int page,
         int pageSize,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null);
 
     Task<ReportStatsViewModel> GetReportStats(
         Guid? buildingId,
@@ -37,5 +41,7 @@ public interface IReportService
         Guid? buildingId,
         DateTime? startDate,
         DateTime? endDate,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        string? sortDir = null);
 }

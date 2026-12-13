@@ -22,7 +22,7 @@ public interface IMaintenanceRequestService
         Guid? vendorId,
         Guid? equipmentId,
         Guid? apartmentId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null);
 
     Task<MaintenanceRequestViewModel> GetById(Guid id, CancellationToken cancellationToken);
 
@@ -35,7 +35,7 @@ public interface IMaintenanceRequestService
         Guid? vendorId,
         Guid? equipmentId,
         Guid? apartmentId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null);
 
     Task Create(MaintenanceRequestCreateRequest request, CancellationToken cancellationToken);
 

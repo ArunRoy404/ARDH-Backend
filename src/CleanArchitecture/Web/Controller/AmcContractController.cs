@@ -25,6 +25,7 @@ public class AmcContractController(IAmcContractService amcContractService, IUnit
     /// <summary>
     /// [AMC-01] Retrieves a paginated list of AMC contracts with optional search and filters.
     /// </summary>
+    /// <remarks>Optional sortBy: amcCode, title, type, equipment, vendor, frequency, amount, status. sortDir: asc or desc (default asc). Omit sortBy to preserve existing order. Invalid input returns 400.</remarks>
     [HttpGet]
     [SwaggerResponse(200, "List of AMC contracts retrieved successfully.", typeof(PaginatedList<AmcContractViewModel>))]
     [SwaggerResponse(401, "Unauthorized access.")]
@@ -36,9 +37,11 @@ public class AmcContractController(IAmcContractService amcContractService, IUnit
         [FromQuery] AmcContractType? contractType = null,
         [FromQuery] Guid? vendorId = null,
         [FromQuery] Guid? equipmentId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null)
     {
-        var contracts = await _amcContractService.GetPaginated(page, pageSize, search, status, contractType, vendorId, equipmentId, cancellationToken);
+        var contracts = await _amcContractService.GetPaginated(page, pageSize, search, status, contractType, vendorId, equipmentId, cancellationToken, sortBy, sortDir);
         return Ok(contracts);
     }
 

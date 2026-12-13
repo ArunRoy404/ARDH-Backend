@@ -5,7 +5,7 @@ namespace CleanArchitecture.Application.Services;
 
 public partial class ExpenseRecordService
 {
-    private async Task<IEnumerable<ExpenseRecord>> SortRows(IEnumerable<ExpenseRecord> source, string? sortBy, string? sortDir)
+    private async Task<IEnumerable<ExpenseRecord>> SortRows(IEnumerable<ExpenseRecord> source, string? sortBy, string? sortDir, bool reportSort = false)
     {
         var names = new Dictionary<Guid, string?>();
         var keys = new Dictionary<string, Func<ExpenseRecord, object?>>
@@ -18,6 +18,11 @@ public partial class ExpenseRecordService
             ["date"] = x => x.ExpenseDate,
             ["status"] = x => x.Status.ToString()
         };
+        if (reportSort)
+        {
+            keys.Remove("summary");
+            keys["description"] = x => SummaryText(x.Description, x.SpecificItem);
+        }
         ListSorting.Validate(sortBy, sortDir, keys.Keys);
         if (sortBy == null) return source.OrderByDescending(x => x.ExpenseDate);
         var rows = source.ToList();

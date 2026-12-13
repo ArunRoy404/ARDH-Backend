@@ -12,13 +12,13 @@ using CleanArchitecture.Shared.Models.Owner;
 
 namespace CleanArchitecture.Application.Services;
 
-public class OwnerService(IUnitOfWork unitOfWork, ICurrentUser currentUser, INotificationService notificationService) : IOwnerService
+public partial class OwnerService(IUnitOfWork unitOfWork, ICurrentUser currentUser, INotificationService notificationService) : IOwnerService
 {
     private readonly IUnitOfWork _unitOfWork = unitOfWork;
     private readonly ICurrentUser _currentUser = currentUser;
     private readonly INotificationService _notificationService = notificationService;
 
-    public async Task<PaginatedList<OwnerViewModel>> GetPaginated(int page, int pageSize, string? search, OwnerStatus? status, CancellationToken cancellationToken)
+    public async Task<PaginatedList<OwnerViewModel>> GetPaginated(int page, int pageSize, string? search, OwnerStatus? status, CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         var owners = await _unitOfWork.OwnerRepository.GetAllAsync();
         var users = await _unitOfWork.UserRepository.GetAllAsync();
@@ -42,7 +42,7 @@ public class OwnerService(IUnitOfWork unitOfWork, ICurrentUser currentUser, INot
         }
 
         var totalCount = query.Count();
-        var pageEntities = query
+        var pageEntities = SortRows(query, sortBy, sortDir)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();
@@ -75,7 +75,7 @@ public class OwnerService(IUnitOfWork unitOfWork, ICurrentUser currentUser, INot
     public async Task<byte[]> ExportToXlsx(
         string? search,
         OwnerStatus? status,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         var owners = await _unitOfWork.OwnerRepository.GetAllAsync();
         var query = owners.AsQueryable();
@@ -96,7 +96,7 @@ public class OwnerService(IUnitOfWork unitOfWork, ICurrentUser currentUser, INot
             );
         }
 
-        var list = query.ToList();
+        var list = SortRows(query, sortBy, sortDir).ToList();
 
         var rows = new List<List<string>>();
         var headers = new List<string> { "FullName", "Phone", "Email", "City", "Address", "IdType", "IdNumber", "BankName", "AccountNumber", "IfscCode", "Status", "Notes" };

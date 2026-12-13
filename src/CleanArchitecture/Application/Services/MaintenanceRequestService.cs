@@ -19,7 +19,7 @@ using CleanArchitecture.Shared.Models.Equipment;
 
 namespace CleanArchitecture.Application.Services;
 
-public class MaintenanceRequestService(
+public partial class MaintenanceRequestService(
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser,
     INotificationService notificationService,
@@ -41,7 +41,7 @@ public class MaintenanceRequestService(
         Guid? vendorId,
         Guid? equipmentId,
         Guid? apartmentId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -112,8 +112,7 @@ public class MaintenanceRequestService(
         }
 
         var totalItems = query.Count();
-        var pageEntities = query
-            .OrderByDescending(x => x.CreatedAt)
+        var pageEntities = SortRows(query, sortBy, sortDir, buildingMap, apartmentMap, vendorMap)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToList();
@@ -162,7 +161,7 @@ public class MaintenanceRequestService(
         Guid? vendorId,
         Guid? equipmentId,
         Guid? apartmentId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string? sortBy = null, string? sortDir = null)
     {
         var requests = await _unitOfWork.MaintenanceRequestRepository.GetAllAsync();
         var buildings = await _unitOfWork.BuildingRepository.GetAllAsync();
@@ -227,7 +226,7 @@ public class MaintenanceRequestService(
             );
         }
 
-        var list = query.OrderByDescending(x => x.CreatedAt).ToList();
+        var list = SortRows(query, sortBy, sortDir, buildingMap, apartmentMap, vendorMap).ToList();
 
         var rows = new List<List<string>>();
         var headers = new List<string> { "Title", "Description", "Category", "Priority", "BuildingName", "FlatNumber", "VendorName", "EquipmentName", "Status", "EstimatedCost", "AnnualCost", "ScheduledDate", "StartDate", "RecurrenceFrequency", "ReceiptAttachmentUrl", "Notes" };
