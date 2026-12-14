@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -118,8 +117,7 @@ public partial class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancy
         var items = await BuildVarianceItems(buildingId, apartmentId, fromDate, toDate);
         return new VarianceReportSummaryViewModel
         {
-            FlatCount = items.Select(x => x.ApartmentId).Distinct().Count(),
-            MonthCount = items.Select(x => x.Month).Distinct().Count(),
+            FlatCount = items.Count,
             TotalExpectedRent = items.Sum(x => x.ExpectedRent),
             TotalReceivedRent = items.Sum(x => x.ReceivedRent),
             TotalVariance = items.Sum(x => x.Variance)
@@ -134,13 +132,12 @@ public partial class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancy
         items = SortVariance(items, sortBy, sortDir).ToList();
         var rows = new List<List<string>>
         {
-            new() { "Month", "BuildingName", "FlatNumber", "OccupiedDays", "ExpectedRent", "ReceivedRent", "Variance" }
+            new() { "BuildingName", "FlatNumber", "OccupiedDays", "ExpectedRent", "ReceivedRent", "Variance" }
         };
         foreach (var item in items)
         {
             rows.Add(new List<string>
             {
-                item.Month.ToString("yyyy-MM", CultureInfo.InvariantCulture),
                 item.BuildingName,
                 item.FlatNumber,
                 item.OccupiedDays.ToString(),
@@ -153,7 +150,7 @@ public partial class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancy
         {
             rows.Add(new List<string>
             {
-                "TOTAL", "", "", "",
+                "TOTAL", "", "",
                 items.Sum(x => x.ExpectedRent).ToString("F2"),
                 items.Sum(x => x.ReceivedRent).ToString("F2"),
                 items.Sum(x => x.Variance).ToString("F2")
@@ -165,37 +162,18 @@ public partial class OccupancyReportService(IUnitOfWork unitOfWork) : IOccupancy
     private async Task<List<VarianceReportItemViewModel>> BuildVarianceItems(
         Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate)
     {
-        var timelines = await BuildFlatTimelines(buildingId, apartmentId, fromDate, toDate);
-        var items = new List<VarianceReportItemViewModel>();
-        foreach (var timeline in timelines)
+        var items = await BuildReportItems(buildingId, apartmentId, fromDate, toDate);
+        return items.Select(item => new VarianceReportItemViewModel
         {
-            foreach (var chunk in OccupancyCalculationHelper.SplitByCalendarMonth(timeline.Start, timeline.End))
-            {
-                var occupied = timeline.Occupied
-                    .Select(x => OccupancyCalculationHelper.ClipToRange(x.Start, x.End, chunk.ChunkStart, chunk.ChunkEnd))
-                    .Where(x => x.HasValue).Select(x => x!.Value).ToList();
-                var expected = Math.Round(occupied.Sum(x => ComputeFlatRent(
-                    timeline.Apartment, timeline.RentRanges, x.Start, x.End)), 2, MidpointRounding.AwayFromZero);
-                var received = Math.Round(timeline.Payments
-                    .Where(x => x.PaymentDate.Date >= chunk.ChunkStart && x.PaymentDate.Date <= chunk.ChunkEnd)
-                    .Sum(x => x.Amount), 2, MidpointRounding.AwayFromZero);
-                var month = new DateTime(chunk.ChunkStart.Year, chunk.ChunkStart.Month, 1);
-                items.Add(new VarianceReportItemViewModel
-                {
-                    ApartmentId = timeline.Apartment.Id,
-                    BuildingId = timeline.Apartment.BuildingId,
-                    BuildingName = timeline.BuildingName,
-                    FlatNumber = timeline.Apartment.FlatNumber,
-                    Month = month,
-                    MonthLabel = month.ToString("MMM yyyy", CultureInfo.InvariantCulture),
-                    OccupiedDays = occupied.Sum(x => OccupancyCalculationHelper.InclusiveDayCount(x.Start, x.End)),
-                    ExpectedRent = expected,
-                    ReceivedRent = received,
-                    Variance = expected - received
-                });
-            }
-        }
-        return items.OrderBy(x => x.BuildingName).ThenBy(x => x.FlatNumber).ThenBy(x => x.Month).ToList();
+            ApartmentId = item.ApartmentId,
+            BuildingId = item.BuildingId,
+            BuildingName = item.BuildingName,
+            FlatNumber = item.FlatNumber,
+            OccupiedDays = item.OccupiedDays,
+            ExpectedRent = item.ExpectedOccupiedRent,
+            ReceivedRent = item.ReceivedRent,
+            Variance = item.Variance
+        }).OrderBy(x => x.BuildingName).ThenBy(x => x.FlatNumber).ToList();
     }
 
     private async Task<List<OccupancyReportItemViewModel>> BuildReportItems(Guid? buildingId, Guid? apartmentId, DateTime fromDate, DateTime toDate)

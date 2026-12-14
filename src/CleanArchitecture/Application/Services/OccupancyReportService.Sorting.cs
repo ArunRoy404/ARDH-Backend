@@ -29,7 +29,6 @@ public partial class OccupancyReportService
     {
         var keys = new Dictionary<string, Func<VarianceReportItemViewModel, object?>>
         {
-            ["monthLabel"] = x => x.Month,
             ["buildingName"] = x => x.BuildingName,
             ["flatNumber"] = x => x.FlatNumber,
             ["occupiedDays"] = x => x.OccupiedDays,
@@ -38,8 +37,8 @@ public partial class OccupancyReportService
             ["variance"] = x => x.Variance
         };
         return ListSorting.Apply(rows, sortBy, sortDir, keys,
-            rows => rows.OrderBy(x => x.BuildingName).ThenBy(x => x.FlatNumber).ThenBy(x => x.Month), x => x.ApartmentId,
-            new[] { "flatNumber" }, (x => x.BuildingName, false), (x => x.FlatNumber, false), (x => x.Month, false));
+            rows => rows.OrderBy(x => x.BuildingName).ThenBy(x => x.FlatNumber), x => x.ApartmentId,
+            new[] { "flatNumber" }, (x => x.BuildingName, false), (x => x.FlatNumber, false));
     }
 
 }

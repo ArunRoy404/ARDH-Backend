@@ -6,7 +6,7 @@ The following GET list endpoints and their XLSX exports accept optional `sortBy`
 - `sortDir` is `asc` or `desc`; omitted direction means `asc` when a column is supplied.
 - Omitted `sortBy` preserves the original order, including existing ties. A valid `sortDir` alone does not change that order.
 - Explicit sorting applies to the full filtered set before paging. Strings compare case-insensitively. Flat and tanker numbers use natural numeric order (`2`, `10`, `101`), including numeric segments in mixed identifiers and numbers of any length.
-- Null and empty values appear last in both directions. Equal sort values use the existing default ordering, then the record ID (apartment ID for occupancy/variance). Apartments and tenants have no existing secondary order, so use ID directly. Variance retains month in its default tie order.
+- Null and empty values appear last in both directions. Equal sort values use the existing default ordering, then the record ID (apartment ID for occupancy/variance). Apartments and tenants have no existing secondary order, so use ID directly.
 - Unknown columns or directions return HTTP 400 using the existing bad-request exception mapping. A column error reads `Cannot sort by 'x'. Allowed: a, b, c.` A direction error includes the same column whitelist and `sortDir allowed: asc, desc.`
 - Filters, search semantics, paging limits, response fields, XLSX columns and totals are unchanged. Summary endpoints retain their existing behavior. Reports lists and their separate export contracts are described below.
 
@@ -18,7 +18,7 @@ The following GET list endpoints and their XLSX exports accept optional `sortBy`
 | Expenses | ExpenseDate descending |
 | Apartments / tenants | Repository enumeration; explicit-sort ties use ID |
 | Occupancy | BuildingName, FlatNumber |
-| Variance | BuildingName, FlatNumber, Month |
+| Variance | BuildingName, FlatNumber |
 | Water tankers | ExpenseDate, TimeOfDelivery, TankerNumber |
 
 These defaults retain their existing comparisons; natural and case-insensitive comparisons apply to the requested sort column. ID is appended only for explicit sorting, so omitting `sortBy` leaves existing tied rows untouched.
@@ -98,13 +98,12 @@ List: `GET /api/occupancy-reports`. Export: `GET /api/occupancy-reports/export`.
 | `receivedRent` | ReceivedRent |
 | `variance` | Variance |
 
-### Variance (monthly)
+### Variance
 
 List: `GET /api/occupancy-reports/variance`. Export: `GET /api/occupancy-reports/variance/export`.
 
 | sortBy | Backend value |
 |---|---|
-| `monthLabel` | Month (chronological date, rather than formatted label) |
 | `buildingName` | BuildingName |
 | `flatNumber` | FlatNumber (natural order) |
 | `occupiedDays` | OccupiedDays |

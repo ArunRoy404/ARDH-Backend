@@ -89,12 +89,12 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
         return File(bytes, CleanArchitecture.Application.Common.Utilities.XlsxHelper.ContentType, "occupancy_report.xlsx");
     }
 
-    /// <summary>Monthly rent variance for each flat, using the occupancy report's timeline and dated rent.</summary>
+    /// <summary>Rent variance per flat for the selected dates, using the occupancy report's figures.</summary>
     /// <remarks>
-    /// sortBy allowed: monthLabel, buildingName, flatNumber, occupiedDays, expectedRent, receivedRent, variance. sortDir: asc (default) or desc.
+    /// sortBy allowed: buildingName, flatNumber, occupiedDays, expectedRent, receivedRent, variance. sortDir: asc (default) or desc.
     /// </remarks>
     [HttpGet("variance")]
-    [SwaggerResponse(200, "Monthly variance report generated successfully.", typeof(PaginatedList<VarianceReportItemViewModel>))]
+    [SwaggerResponse(200, "Variance report generated successfully.", typeof(PaginatedList<VarianceReportItemViewModel>))]
     [SwaggerResponse(400, "Invalid date range.")]
     [SwaggerResponse(401, "Unauthorized access.")]
     [SwaggerResponse(403, "Access denied.")]
@@ -112,9 +112,9 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
             buildingId, apartmentId, fromDate, toDate, page, pageSize, cancellationToken, sortBy: sortBy, sortDir: sortDir));
     }
 
-    /// <summary>Totals across all matching flat/month rows, before pagination.</summary>
+    /// <summary>Totals across all matching flat rows for the selected dates, before pagination.</summary>
     [HttpGet("variance/summary")]
-    [SwaggerResponse(200, "Monthly variance summary retrieved successfully.", typeof(VarianceReportSummaryViewModel))]
+    [SwaggerResponse(200, "Variance summary retrieved successfully.", typeof(VarianceReportSummaryViewModel))]
     [SwaggerResponse(400, "Invalid date range.")]
     [SwaggerResponse(401, "Unauthorized access.")]
     [SwaggerResponse(403, "Access denied.")]
@@ -129,12 +129,12 @@ public class OccupancyReportsController(IOccupancyReportService occupancyReportS
             buildingId, apartmentId, fromDate, toDate, cancellationToken));
     }
 
-    /// <summary>Exports all monthly rent variance rows and their totals to XLSX.</summary>
+    /// <summary>Exports all rent variance rows per flat for the selected dates and their totals to XLSX.</summary>
     /// <remarks>
-    /// sortBy allowed: monthLabel, buildingName, flatNumber, occupiedDays, expectedRent, receivedRent, variance. sortDir: asc (default) or desc.
+    /// sortBy allowed: buildingName, flatNumber, occupiedDays, expectedRent, receivedRent, variance. sortDir: asc (default) or desc.
     /// </remarks>
     [HttpGet("variance/export")]
-    [SwaggerResponse(200, "Monthly variance exported successfully.", typeof(FileResult))]
+    [SwaggerResponse(200, "Variance exported successfully.", typeof(FileResult))]
     [SwaggerResponse(400, "Invalid date range.")]
     [SwaggerResponse(401, "Unauthorized access.")]
     [SwaggerResponse(403, "Access denied.")]
