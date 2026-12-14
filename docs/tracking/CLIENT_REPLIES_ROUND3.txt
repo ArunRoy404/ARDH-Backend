@@ -210,3 +210,43 @@ Note:
    - The name comes from the tenant records, so it is only as accurate
      as the lease start and end dates entered for each tenant.
    - Nothing was changed in your saved data.
+
+
+
+===================================
+FOLLOW-UP: VARIANCE REPORT (your reply of 14 December 2026)
+(send after this change is live)
+===================================
+
+Hello,
+
+Thank you for checking everything. The variance report change is now
+live. Please press Ctrl+Shift+R once on the site to load it.
+
+
+8. VARIANCE REPORT - ONE LINE PER FLAT
+--------------------------------------
+
+What changed:
+   - The tab is now called "Variance" (was "Variance (monthly)").
+   - Each flat appears only once: one line per flat for the dates you
+     select, instead of one line per flat per month.
+   - The Month column has been removed from the screen, the mobile view
+     and the Excel export.
+
+What it does:
+   - For each flat it shows occupied days, expected rent, received in
+     bank and the variance for the whole selected period.
+   - Red still means less rent was received than expected; green means
+     more was received.
+   - The boxes at the top show the totals. "Export XLSX" downloads the
+     same list to Excel with a total row.
+
+Note:
+   - The figures are now exactly the same as the Occupancy tab for the
+     same dates and flats (the small paise difference mentioned before
+     is gone).
+   - Because the whole period is added up, a month that was missed and
+     then paid later shows as balanced. If you ever want the month by
+     month detail back, let us know. It is a quick change.
+   - Nothing was changed in your saved data.
