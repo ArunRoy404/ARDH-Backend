@@ -215,7 +215,7 @@ Note:
 
 ===================================
 FOLLOW-UP: VARIANCE REPORT (your reply of 14 December 2026)
-(send after this change is live)
+
 ===================================
 
 Hello,

@@ -46,6 +46,20 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 
 ## Entries (newest first)
 
+### 2026-12-14 (UTC) — Release: Batch N (R3-07, variance report one row per flat) — **DONE (client to check the Variance tab)**
+- **Backup taken:** `/root/ardh-backups/2026-12-14-1511/` via `deploy/dokploy/backup.sh` — `BACKUP ... WITH CHECKSUM`, `RESTORE VERIFYONLY`: valid ("Backup complete and verified").
+- **Files backed up:** image 49 / document 95 / bulk-upload 86 (container = backup).
+- **Off-server copy:** `ardh-backup-2026-12-14-1511.tar.gz` (8 MB) → `C:\Users\ROY\Desktop\works\ardh-prod-backups\`; SHA256 `94548fb3f4cfa64b0c81bc616dcfd564f9799edde7af8051076a691bcfbeda8e` identical on server and PC. Cloud copy: developer to add.
+- **Counts before (read-only):** apartments 19, income 434, expenses 821, tenants 50, charge history 73, migrations 35. (First attempt used two wrong table names and failed with "Invalid object name"; SELECT only, nothing ran.)
+- **Commits deployed** (Dokploy manual deploy, auto-deploy off): backend `5cff7ca` (contains N1 `6b07a81`; later commits docs only); frontend `069c602` (N2). Backend deployed and verified first, frontend straight after (old frontend's `sortBy=monthLabel` is rejected by the new backend).
+- **Migrations applied:** none (no migration changes since `cbe6933`).
+- **Backend checks:** `api` restarted and healthy; `db` untouched ("Up 12 days", healthy); no migration lines in the log; `api.ardh.co.in/healthz` Healthy (DB check Healthy); file counts after = before (49 / 95 / 86).
+- **Data check after (read-only):** apartments 19, income 434, expenses 821, tenants 50, charge history 73, migrations 35 — all identical. Existing attachment link 200; `ardh.co.in` 200.
+- **Manual DB changes:** none.
+- **Verification:** screens checked by the developer on the test server before release (variance rows = occupancy rows for every flat). Client checks the Variance tab on production (client reply follow-up item 8).
+- **Issues encountered:** none.
+- **Keep:** `/root/ardh-backups/2026-12-14-1511/` and the `.tar.gz` (server + PC + cloud) until the client confirms.
+
 ### 2026-12-13 (UTC) — Release: Round 3 (Batches H–M + R3-B1) — **DONE (backend verified; client to check screens)**
 - **Backup taken:** `/root/ardh-backups/2026-12-13-2059/` via `deploy/dokploy/backup.sh` — `BACKUP ... WITH CHECKSUM`, `RESTORE VERIFYONLY`: valid ("Backup complete and verified").
 - **Files backed up:** counts image 49 / document 95 / bulk-upload 86 (container = backup).
