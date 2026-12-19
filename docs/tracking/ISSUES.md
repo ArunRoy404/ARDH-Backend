@@ -429,7 +429,7 @@ Ordered least work → most work. Each item is planned as its own batch (H–M, 
 
 **Batches**
 - **O1 backend (done 2026-12-19):** `reminder_settings` table + nullable `settings.ReminderSendTime`, admin-only `GET`/`PUT /api/settings/reminders` (GET also returns the defaults; "Reset to defaults" fills the form, Save applies it, so no reset endpoint), `ReminderBackgroundService` rewrite (hourly tick, per-audience settings, frequency check, summary emails), Postman S-05/S-06. Report: [reports/BATCH-O1-backend.md](reports/BATCH-O1-backend.md).
-- **O2 frontend:** new admin-only tab **Settings → Email Reminders** (send time; sub-tabs Admins | Other users; 3 rows each; Save, Reset to defaults).
+- **O2 frontend (done 2026-12-19):** new admin-only tab **Settings → Email Reminders** (send time; sub-tabs Admins | Other users; 3 cards each; Save, Reset to defaults). Report: [reports/BATCH-O2-frontend.md](reports/BATCH-O2-frontend.md).
 
 **Email link (checked in O1):** `AppSettings.AppUrl` is the container's internal address (`docker-compose.yml`), not the site. The emails link to `EmailTemplateBuilder.WebsiteUrl` (`https://ardh.co.in/`, already used in every email footer) + the module path. Test-server emails therefore also link to the live site, the same as the existing footer.
 

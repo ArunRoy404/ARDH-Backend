@@ -250,3 +250,55 @@ Note:
      then paid later shows as balanced. If you ever want the month by
      month detail back, let us know. It is a quick change.
    - Nothing was changed in your saved data.
+
+
+
+===================================
+FOLLOW-UP: EMAIL REMINDERS (your message of 18 December 2026)
+(send after the release)
+===================================
+
+Hello,
+
+The email reminder change is now live. Please press Ctrl+Shift+R once
+on the site to load it.
+
+
+9. EMAIL REMINDERS - FEWER EMAILS, NEW SETTINGS PAGE
+----------------------------------------------------
+
+What changed:
+   - Before, the system sent an email every day, and one separate email
+     for each AMC contract and each tenant lease.
+   - Now each person gets one short summary email per module. For
+     example: "12 AMC contracts expire within the next 30 days", with a
+     button that opens that page in the app.
+   - Lease reminders now start 30 days before the lease end (was 7
+     days), the same as AMC.
+   - Emails go out once a day at a fixed time (9:00 AM IST by default).
+
+The settings you asked for are already in place:
+   - AMC and lease: start 30 days before the end date, repeat weekly.
+   - Pending maintenance: repeat every 2 days, while requests stay
+     Pending.
+
+What it does:
+   - Admins can change this in Settings > Email Reminders.
+   - There are two tabs: "Admins" and "Other users", each with its own
+     settings.
+   - For each reminder (Pending maintenance, AMC expiry, Lease expiry)
+     you can turn it on or off, choose how many days before the end date
+     it starts, and how often it repeats.
+   - You can also change the daily send time.
+   - "Reset to defaults" fills in the recommended settings again; click
+     "Save Changes" to apply them.
+
+Note:
+   - At the first send time after the release, everyone who receives
+     emails will get one summary for each module that has items. After
+     that, the repeat settings above apply.
+   - A person who has Email Notifications turned off in User Management
+     still gets no reminder emails.
+   - Pending maintenance reminders stop when the request is moved to In
+     Progress, Complete or Cancelled.
+   - Nothing was changed in your saved data.
