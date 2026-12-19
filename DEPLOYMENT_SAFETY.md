@@ -29,12 +29,12 @@ The production database and uploaded files belong to the client. They are irrepl
 |---|---|---|
 | Server | Hostinger KVM 2 `srv1903336`, IP `200.234.37.191`, Ubuntu 24.04 + Dokploy v0.31.7 | Hostinger weekly snapshot |
 | Dokploy panel | `https://dokploy.ardh.co.in` (project **ARDH** → environment **production**) | — |
-| Backend | Compose service `ardh-backend-skaei8` (repo `ARDH-Backend`, branch `main`, `./docker-compose.yml`). Containers `ardh-backend-skaei8-db-1`, `ardh-backend-skaei8-api-1` | — |
+| Backend | Compose service `ardh-backend-skaei8` (repo `TECHREION/ARDH-Backend`, branch `main`, `./docker-compose.yml`, **Autodeploy off**). Containers `ardh-backend-skaei8-db-1`, `ardh-backend-skaei8-api-1` | — |
 | Database `ArdhDb` | SQL Server 2022 (pinned CU28) in the db container, volume `ardh-backend-skaei8_mssql-data` → `/var/opt/mssql` | ✅ volume |
 | Uploaded images | `/app/image`, volume `ardh-backend-skaei8_api-uploads` | ✅ volume |
 | Uploaded documents (attachments) | `/app/document`, volume `ardh-backend-skaei8_api-documents` | ✅ volume |
 | Bulk-upload files (+ zips, processed XLSX) | `/app/bulk-upload`, volume `ardh-backend-skaei8_api-bulk-uploads` | ✅ volume |
-| Frontend | Application `ardh-frontend-nbyohf` (repo `ardh-frontend`, branch `main`, Dockerfile build, build arg `VITE_API_BASE_URL=https://api.ardh.co.in/api`) | rebuilt on deploy |
+| Frontend | Application `ardh-frontend-nbyohf` (repo `TECHREION/ARDH-Frontend`, branch `main`, **Autodeploy off**, Dockerfile build, build arg `VITE_API_BASE_URL=https://api.ardh.co.in/api`) | rebuilt on deploy |
 | Domains | `api.ardh.co.in` → service `api`, port 8080; `ardh.co.in`, `www.ardh.co.in` → frontend, port 80. All Let's Encrypt via Traefik | — |
 | Upload timeout | Traefik `/etc/dokploy/traefik/traefik.yml`: `readTimeout: 600s` on `web` and `websecure` (large bulk-upload zips) | host file |
 | Secrets | Dokploy → Backend → **Environment**: `MSSQL_SA_PASSWORD`, `IDENTITY_KEY`, `BASE_URL`, `CORS_ORIGIN_1/2`. Copies in the developer's backup `.env` | Dokploy |
@@ -45,7 +45,9 @@ The production database and uploaded files belong to the client. They are irrepl
 
 Anything inside a container that is **not** on a volume is deleted whenever the container is recreated (every deploy).
 
-The **test** server is separate: `srv2026468` (`179.236.239.65`), API `api.ardh.techreion.com`, frontend `ardh.techreion.com`. It holds a copy of production data from 2026-12-01 and must not get working SMTP for long (the client's admins would receive reminder emails from it).
+**Getting code to production:** commit on `roy` (pushed to `origin` = `ArunRoy404/*`), then `git push techreion roy:main` in each repo (fast-forward only, never `--force`), then deploy by hand in the production panel after the backup (§3). Pushing to techreion `main` does not deploy production by itself.
+
+The **test** server is separate: `srv2026468` (`179.236.239.65`), Dokploy panel `panel.tribecajetscommandcenter.com` (project ARDH, environment named "production" but it is the test site; services `ardh-backend-lz3b0q`, `ardh-frontend-xdvu2m`, also from techreion `main`; on 2026-12-19 they deployed right after a push, so autodeploy is probably on there), API `api.ardh.techreion.com`, frontend `ardh.techreion.com`. It holds a copy of production data from 2026-12-01 and must not get working SMTP for long (the client's admins would receive reminder emails from it).
 
 ---
 
