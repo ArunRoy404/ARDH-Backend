@@ -388,3 +388,49 @@ Ordered least work → most work. Each item is planned as its own batch (H–M, 
 
 **Questions**
 - Every table, or the main lists and reports first? → **Recommend: main lists and reports first** (Income, Expenses, Apartments, Tenants, Occupancy, the new reports), then the rest, in smaller releases.
+
+---
+
+## R3-08 — Email reminders too frequent; reminder settings (Batch O)
+
+**Client message (2026-12-18):**
+> I have one issue the email notifications are very frequent .. can you firstly check and tell me which tasks are assigned to email reminders .. ? And if we can add a configuration to send emails in a configured frequency and when to start it
+
+**Verdict:** change request (behaviour works as built; client wants it configurable and less frequent). Analyzed 2026-12-18 against `roy`.
+
+**Findings (code)**
+- All automatic emails come from `ReminderBackgroundService` (registered in `ConfigureServices.cs`). It runs 10 s after app start, then every 24 h counted from that start, so the send time moves after every deploy/restart.
+- Three steps send email; all hard-coded:
+  | Reminder | Starts | Repeats | Email shape |
+  |---|---|---|---|
+  | Pending maintenance | when a request becomes Pending | daily until status changes | one digest listing every Pending request |
+  | AMC expiry | 30 days before `EndDate` | daily | **one email per contract** |
+  | Lease expiry | 7 days before `LeaseEndDate` | daily | **one email per tenant** |
+- Recipients: users with `ReceiveEmailNotifications = true` (default) and module access (`HasPermissionForType`: Operations = vendors/equipment/amc_contracts/maintenance; Properties = buildings/owners/apartments/tenants). Role `admin` gets everything.
+- "Already sent today" check uses the UTC date on `EmailReminderLog` (per reminder type + entity + user).
+- No reminder settings exist (`Setting` has none). Only control: the per-user on/off switch.
+- One-off emails (OTP, account created/deactivated, SMTP test) are action-triggered and out of scope.
+- Side note: the `Pending` enum comment says only the job sets it, but the create/update/status validators accept `Pending` and no service check blocks it. Not changed in this batch.
+- There is no super admin role; roles are `admin`, `property_manager`, `accountant`, `viewer`.
+
+**Client answers (2026-12-19)**
+- Reminders repeat **weekly** (AMC, lease).
+- Start **30 days** before AMC end or lease end.
+- Pending maintenance: **once every 2 days**.
+
+**Agreed design (developer 2026-12-19)**
+1. **One short summary email per module per user**, e.g. "12 AMC contracts expiring within the next 30 days" + link to the app. No per-item list. Replaces the per-contract / per-tenant emails and the maintenance item list.
+2. **Settings page, role `admin` only**, two audiences: **Admins** (role `admin`) and **Other users** (all other roles, still filtered by module access). Each audience × reminder type (Maintenance, AMC, Lease) has: Enabled, Start days before (not for Maintenance), Repeat every N days.
+3. **Defaults** (both audiences): Maintenance every 2 days; AMC start 30, every 7; Lease start 30, every 7. Lease start moves from 7 to 30 days.
+4. **Fixed daily send time**, one global setting, default **09:00 IST**. Job checks hourly and sends once the time has passed (fixes drift after restarts).
+5. **Frequency:** send a module summary to a user only if their last summary for that module was at least N days ago (by date). Reuses `EmailReminderLog` with new per-module reminder types (no entity). Existing log rows untouched.
+6. **Storage:** new `ReminderSettings` table via **schema-only, additive migration; no seed rows**. Missing row = code defaults; a row is written only when an admin saves.
+7. In-app notifications unchanged, except the lease notification now starts **30 days** before (was 7), fixed like AMC (in-app notifications are shared by all users, so they can't follow per-audience settings). Per-user "Receive email notifications" switch stays as the master off switch.
+
+**Batches**
+- **O1 backend (done 2026-12-19):** `reminder_settings` table + nullable `settings.ReminderSendTime`, admin-only `GET`/`PUT /api/settings/reminders` (GET also returns the defaults; "Reset to defaults" fills the form, Save applies it, so no reset endpoint), `ReminderBackgroundService` rewrite (hourly tick, per-audience settings, frequency check, summary emails), Postman S-05/S-06. Report: [reports/BATCH-O1-backend.md](reports/BATCH-O1-backend.md).
+- **O2 frontend:** new admin-only tab **Settings → Email Reminders** (send time; sub-tabs Admins | Other users; 3 rows each; Save, Reset to defaults).
+
+**Email link (checked in O1):** `AppSettings.AppUrl` is the container's internal address (`docker-compose.yml`), not the site. The emails link to `EmailTemplateBuilder.WebsiteUrl` (`https://ardh.co.in/`, already used in every email footer) + the module path. Test-server emails therefore also link to the live site, the same as the existing footer.
+
+**Work:** medium (backend job rewrite + one settings screen). Migration needs approval before release.

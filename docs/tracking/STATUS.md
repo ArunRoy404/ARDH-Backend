@@ -8,10 +8,10 @@ Single source of truth for the current round of client issues, covering **both**
 | Frontend (Vite + React) | `C:\Users\ROY\Desktop\works\ardh-frontend` | `roy` |
 
 Details of each issue (root cause, evidence, agreed solution) live in [ISSUES.md](ISSUES.md).
-Implementation specs (handed to Codex) will live in [specs/](specs/).
+Implementation specs live in [specs/](specs/) (older batches: Codex prompts in [prompts/](prompts/)).
 Production deployments are logged in [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md).
 
-_Last updated: 2026-12-14 — **Round 3 deployed to production** (Batches H–M + R3-B1; backup `2026-12-13-2059`; all row and file counts unchanged; client to check screens). Earlier: 2026-12-09 — Round 3 analyzed. Earlier: 2026-12-01 — **Production moved to Dokploy** (VPS reinstalled; `main` with Batches A–G deployed; data and files restored and verified table by table). SMTP set up by the client 2026-12-02 (test email succeeded). Details: [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
+_Last updated: 2026-12-19 — **Batch O1 (backend) done** (email reminder settings API + hourly reminder job with summary emails); no Codex from now on, Claude builds. Earlier: 2026-12-14 — **Round 3 deployed to production** (Batches H–M + R3-B1; backup `2026-12-13-2059`; all row and file counts unchanged; client to check screens). Earlier: 2026-12-09 — Round 3 analyzed. Earlier: 2026-12-01 — **Production moved to Dokploy** (VPS reinstalled; `main` with Batches A–G deployed; data and files restored and verified table by table). SMTP set up by the client 2026-12-02 (test email succeeded). Details: [../../vps/production_deployment_log.md](../../vps/production_deployment_log.md)_
 
 ---
 
@@ -19,8 +19,10 @@ _Last updated: 2026-12-14 — **Round 3 deployed to production** (Batches H–M 
 
 1. **Discuss** every problem and verify it against the real code (no assumptions).
 2. **Design** the fix for each problem and agree on it.
-3. **Build** — Codex implements from the written spec.
-4. **Review** — Claude reviews the diff against the spec and tests it in the running app; Codex fixes anything found.
+3. **Build** — Claude implements from the agreed design, one repo at a time (backend first).
+4. **Review** — Claude self-reviews the full diff against the design, runs build/lint, and lists the screens to check; the developer checks screens. Claude fixes anything found.
+
+**No Codex from 2026-12-19:** the developer no longer has Codex. Claude builds, reviews, commits and pushes `roy`. No more Codex prompts; each step gets a short build report in [reports/](reports/) (for example `BATCH-O1-backend.md`). Earlier batches' Codex prompts and reports stay as history.
 5. **Track** — this file is updated after every step.
 6. **Clean up** — remove files no longer needed from both repos (list approved before deleting).
 
@@ -28,13 +30,13 @@ Production steps for every release: **back up the prod DB first**, then deploy, 
 
 **HARD RULE — never touch production data.** Our work on prod is limited to: deploying reviewed code, taking DB backups, restoring a backup only if a deployment fails, and read-only diagnostics (SELECT only). No edits, inserts, deletes or "data repairs" — not even to correct a record on the client's behalf. If an issue needs a code fix, we fix the code; if not, we explain to the client what happened and they correct their own data in the app.
 
-**Git rules (2026-11-30):** both repos — commit and push **only on `roy`**, never `main` (the developer merges; a push to frontend `main` redeploys production). **Codex never commits or pushes**; it leaves changes uncommitted, Claude reviews, then Claude commits and pushes `roy`.
+**Git rules (2026-11-30):** both repos — commit and push **only on `roy`**, never `main` (the developer merges; a push to frontend `main` redeploys production). Claude commits and pushes `roy` after its review (until 2026-12-19 Codex built and left changes uncommitted).
 
 **Testing rule (2026-11-30):** no browser / visual / screenshot testing by AI agents (token cost). Claude does a careful code-level review plus build/lint and lists the screens to check; the developer or client does the visual checks.
 
 **Per-batch routine (from Round 3, 2026-12-13):**
 - Before each batch, show the developer a brief: title, the client's questions, and the recommended solution with the reason. Start only after the go-ahead.
-- Before and during the build, trace every connected module in the code (for example, a field change affects the bulk upload template and validators; a table column change affects the Excel export and summary). These go into the Codex prompt and are checked in review.
+- Before and during the build, trace every connected module in the code (for example, a field change affects the bulk upload template and validators; a table column change affects the Excel export and summary). These are listed in the build report and checked in review.
 - After one or more batches are done, add the client reply to `CLIENT_REPLIES_ROUND3.txt`. For each batch: serial number and title, then what changed, what it does, and a note for the client. Plain text, organized and spaced, neither too long nor too short.
 
 **Order rule:** fastest/easiest fixes first, so the client sees results early (see "Work order" below).
@@ -82,6 +84,7 @@ All five points are **change requests, not bugs**. Analysis, client's words, que
 | R3-05 | **L** | Variance report: expected vs received rent per flat, date range (client point 2). After J + K | Backend + Frontend | Medium | **Deployed 2026-12-13**, built with our recommendations (developer 2026-12-14): rent only; **month-by-month** rows per flat; expected = flat's dated rent for occupied days (same as the occupancy variance); shown as a **"Variance (monthly)" tab inside Occupancy Reports** (same filters, occupancy_reports permission). No migration | **L1 backend: done, review passed** (`5dae411`; [prompt](prompts/BATCH-L1-backend.md), [report](reports/BATCH-L1-backend-codex.md); occupancy output proven identical, monthly figures reconcile) → L2 frontend `e4a9b8d` ([prompt](prompts/BATCH-L2-frontend.md), [report](reports/BATCH-L2-frontend-codex.md)): both reviews passed. Client reply: item 5 |
 | R3-06 | **M** | Sorting on every column. Lists are server-paged and no API sorts today, so backend sort on every list endpoint (client point 3) | Backend + Frontend | Large | **Deployed 2026-12-13** (M1 + M2), built with our recommendations (developer 2026-12-14): two rounds — **M1** main screens (Income, Expenses, Apartments, Tenants, Occupancy + Variance, Water tankers), **M2** the rest; header click asc → desc → default; sort in the URL; no sort = today's order; export follows the sort; every data column sortable (whitelisted `sortBy`). No migration | **M1 backend: done, review passed** (`006dba4`; [prompt](prompts/BATCH-M1-backend.md), [report](reports/BATCH-M1-backend-codex.md); no-sort output proven identical, 750 comparisons) → M1 frontend `6f43a2c` ([prompt](prompts/BATCH-M1-frontend.md), [report](reports/BATCH-M1-frontend-codex.md)): review passed. **M1 done, not deployed.** Client reply: item 6. **M2** approved 2026-12-14 (Owners, Vendors, Equipment, Maintenance, AMC, Users, Reports page; owner properties + charge history sorted in the browser; Buildings/Notifications/Deleted History/Activity are cards/feeds, no headers): **M2 backend: done, review passed** (`ee6dfb4`; [prompt](prompts/BATCH-M2-backend.md), [report](reports/BATCH-M2-backend-codex.md); 624 default comparisons + M1 suite re-run) → M2 frontend `2536f5a` ([prompt](prompts/BATCH-M2-frontend.md), [report](reports/BATCH-M2-frontend-codex.md)): review passed. Client reply: item 6 |
 | R3-07 | **N** | **Client feedback on L (2026-12-14):** "everything perfect" except the variance report: no repeated flats, **one row per flat for the selected dates** with its values and variance | Backend + Frontend | Small | **Designed**, with our recommendations (developer 2026-12-14): replace the monthly rows (no monthly option); figures taken from the occupancy calculation, so they equal the Occupancy tab exactly (rounding note goes away); columns Building · Flat · Occupied days · Expected · Received in bank · Variance; summary drops Months; tab renamed "Variance"; `monthLabel` sort removed. No migration. **Deploy N1 + N2 together** (old frontend sends `sortBy=monthLabel`, which the new backend rejects with 400). Ship as its own small release, backups first | **N1 backend: done, review passed** ([prompt](prompts/BATCH-N1-backend.md), [report](reports/BATCH-N1-backend-codex.md); 609 filter/window comparisons: occupancy output identical, every variance row = its occupancy row; build 0 errors) → N2 frontend `069c602` ([prompt](prompts/BATCH-N2-frontend.md), [report](reports/BATCH-N2-frontend-codex.md)): review passed, build OK, lint unchanged (22). Test-server check by the developer passed (variance = occupancy for every flat). **Deployed 2026-12-14** (backup `2026-12-14-1511`; backend `5cff7ca`, frontend `069c602`; no migration; counts and files identical). Client reply: follow-up item 8, send now |
+| R3-08 | **O** | **Client message (2026-12-18):** email reminders too frequent; asked which tasks send emails and for configurable frequency and start. Today: Pending maintenance digest daily; AMC expiry from 30 days, **one email per contract daily**; lease expiry from 7 days, one email per tenant daily; send time drifts with restarts ([ISSUES.md → R3-08](ISSUES.md#r3-08--email-reminders-too-frequent-reminder-settings-batch-o)) | Backend + Frontend | Medium | **Designed** (client answers + developer 2026-12-19): one short summary email per module per user (count + link, no item list); admin-only settings with two audiences (Admins / Other users), per reminder: enabled, start days, repeat every N days; defaults Maintenance every 2 days, AMC and Lease start 30 days, weekly (lease start was 7); fixed send time 09:00 IST, hourly check. **Schema-only migration** (new `ReminderSettings` table, no seed rows): approval needed before release | **O1 backend: done, self-review passed** (Claude-built; [report](reports/BATCH-O1-backend.md); migration `AddReminderSettings` = AddColumn + CreateTable + CreateIndex only; local counts unchanged; build 0 errors) → **O2 frontend next** (Settings → Email Reminders tab). Client reply after build |
 
 ---
 
@@ -95,7 +98,7 @@ All five points are **change requests, not bugs**. Analysis, client's words, que
 | 3 | Batch 3 | **P-02** bulk delete | Medium/large — 5 modules, backend + table selection UI | Repetitive but touches many screens |
 | 4 | Batch 4 | **P-03** zip attachments | Largest — upload flow, zip handling, security, Nginx limits | Most moving parts + server config change |
 
-Each batch = spec → Codex build → review → deploy (with backup) → client reply.
+Each batch = spec → build → review → deploy (with backup) → client reply.
 
 ---
 
@@ -186,6 +189,8 @@ Original notes (all resolved by Batches A–D):
 
 | Date | Change |
 |---|---|
+| 2026-12-19 | **No Codex from now on:** Claude builds, self-reviews, commits and pushes `roy` (workflow, AGENTS.md in both repos updated). **Batch O1 done** (R3-08 backend): `reminder_settings` table + `settings.ReminderSendTime` (schema-only migration, approval needed before release), admin-only `GET/PUT /api/settings/reminders`, reminder job hourly with one summary email per module per user, lease in-app notice 30 days. [Report](reports/BATCH-O1-backend.md). |
+| 2026-12-19 | **R3-08 / Batch O designed** (client message 2026-12-18: email reminders too frequent). Analysis: 3 reminder emails, all from `ReminderBackgroundService`, AMC and lease one email per item daily. Client answers: AMC and lease start 30 days, weekly; maintenance every 2 days. Design: summary email per module, admin-only settings for Admins / Other users, fixed send time 09:00 IST, new `ReminderSettings` table (schema-only). Split: O1 backend, O2 frontend. |
 | 2026-12-14 | **Batch N released to production:** backup `2026-12-14-1511` verified + off-server copy (checksums match); backend `5cff7ca` then frontend `069c602`; no migration; health OK; row and file counts identical before/after. Send client reply item 8. |
 | 2026-12-14 | **Client feedback on Round 3:** all good except the variance report, which should show one row per flat for the selected dates, not one per month. Batch N designed (R3-07); N1 backend prompt written. N1 done, review passed (not deployed): variance rows built from the occupancy rows, month fields and `monthLabel` sort removed, export one row per flat. N2 frontend prompt written. N2 done (`069c602`), review passed. Batch N complete on `roy`, not deployed; client reply follow-up item 8. |
 | 2026-12-14 | **Round 3 released to production** (logged as 2026-12-13 UTC): backup `2026-12-13-2059` verified + off-server copy (checksums match); read-only pre-check clean; backend `cbe6933` (migration `AddApartmentLeaseStartDate` only) then frontend `b5602b6`; health OK; row counts and file counts identical before/after. Client to check screens. |

@@ -1178,6 +1178,52 @@ namespace CleanArchitecture.Infrastructure.Migrations
                     b.ToTable("owners", (string)null);
                 });
 
+            modelBuilder.Entity("CleanArchitecture.Domain.Entities.ReminderSetting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("audience");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit")
+                        .HasColumnName("enabled");
+
+                    b.Property<string>("ReminderType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("reminder_type");
+
+                    b.Property<int>("RepeatEveryDays")
+                        .HasColumnType("int")
+                        .HasColumnName("repeat_every_days");
+
+                    b.Property<int?>("StartDaysBefore")
+                        .HasColumnType("int")
+                        .HasColumnName("start_days_before");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Audience", "ReminderType")
+                        .IsUnique();
+
+                    b.ToTable("reminder_settings", (string)null);
+                });
+
             modelBuilder.Entity("CleanArchitecture.Domain.Entities.Setting", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1230,6 +1276,9 @@ namespace CleanArchitecture.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<TimeSpan?>("ReminderSendTime")
+                        .HasColumnType("time(0)");
 
                     b.Property<string>("SmtpDisplayName")
                         .IsRequired()

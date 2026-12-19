@@ -58,6 +58,7 @@ public class SettingConfiguration : IEntityTypeConfiguration<Setting>
         builder.Property(x => x.SmtpPasswordEncrypted).IsRequired().HasMaxLength(1000).HasDefaultValue("");
         builder.Property(x => x.SmtpFrom).IsRequired().HasMaxLength(255).HasDefaultValue("");
         builder.Property(x => x.SmtpDisplayName).IsRequired().HasMaxLength(255).HasDefaultValue("Ardh Property Management");
+        builder.Property(x => x.ReminderSendTime).HasColumnType("time(0)");
 
         builder.Property(x => x.UpdatedAt)
             .IsRequired();

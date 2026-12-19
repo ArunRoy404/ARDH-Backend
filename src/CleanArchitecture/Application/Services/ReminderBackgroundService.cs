@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Application.Common.Utilities;
+using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Shared.Domain.Enums;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,19 +16,20 @@ using Microsoft.Extensions.Logging;
 namespace CleanArchitecture.Application.Services;
 
 /// <summary>
-/// A background service that runs every 24 hours to handle system reminders:
+/// A background service that runs every hour to handle system reminders:
 /// 1. Recurring maintenance rollover - auto-creates the next cycle once a completed recurring
 ///    request's interval has elapsed (bounded: each completed request is only ever evaluated
 ///    until its successor exists, via NextCycleGenerated).
 /// 2. Maintenance due transition - flips an Open recurring request to Pending once its StartDate
 ///    arrives (whether just auto-created above, or a manually created recurring request coming
 ///    due for the first time), firing a one-time in-app notification.
-/// 3. Pending maintenance digest - one daily email per user listing everything still Pending,
-///    repeating until each item is moved off Pending.
-/// 4. AMC contract expiry (1 month before).
-/// 5. Tenant lease expiry (1 week before).
-/// All email sends are gated by User.ReceiveEmailNotifications and the same module-permission
-/// matching used for in-app notifications (see HasPermissionForType).
+/// 3. AMC contract and tenant lease expiry - one in-app notification per contract / lease cycle,
+///    starting ReminderDefaults.InAppExpiryNoticeDays before the end date.
+/// 4. Email summaries (R3-08) - once the daily send time (IST) has passed, one short summary email
+///    per module (Maintenance, AMC, Lease) per user, repeated every N days while items remain.
+///    Rules come from the admin-managed reminder settings (Admins vs Other users), or
+///    ReminderDefaults when nothing is saved. Sends are gated by User.ReceiveEmailNotifications and
+///    the same module-permission matching used for in-app notifications (see HasPermissionForType).
 /// </summary>
 public class ReminderBackgroundService(
     IServiceScopeFactory scopeFactory,
@@ -35,8 +38,19 @@ public class ReminderBackgroundService(
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
     private readonly ILogger<ReminderBackgroundService> _logger = logger;
 
-    // Run every 24 hours
-    private readonly TimeSpan _checkInterval = TimeSpan.FromHours(24);
+    // Run every hour: the email step only sends once the configured send time has passed, and the
+    // per-user "last summary" log keeps it to one email per module per N days, so the send time no
+    // longer drifts with app restarts.
+    private readonly TimeSpan _checkInterval = TimeSpan.FromHours(1);
+
+    // EmailReminderLog types for the per-module summaries (EntityId = Guid.Empty). The older
+    // per-item types (PendingMaintenance, AmcExpiry, LeaseExpiry) are no longer written.
+    private static readonly Dictionary<ReminderType, string> SummaryLogTypes = new()
+    {
+        [ReminderType.Maintenance] = "MaintenanceSummary",
+        [ReminderType.Amc] = "AmcSummary",
+        [ReminderType.Lease] = "LeaseSummary",
+    };
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -78,9 +92,9 @@ public class ReminderBackgroundService(
         // immediately too.
         await ProcessRecurringMaintenanceRolloverAsync(unitOfWork, cancellationToken);
         await ProcessMaintenanceDueTransitionAsync(unitOfWork, notificationService, cancellationToken);
-        await ProcessPendingMaintenanceAsync(unitOfWork, mailService, allUsers, cancellationToken);
-        await ProcessAmcExpiryAsync(unitOfWork, notificationService, mailService, allUsers, cancellationToken);
-        await ProcessLeaseExpiryAsync(unitOfWork, notificationService, mailService, allUsers, cancellationToken);
+        await ProcessAmcExpiryNotificationsAsync(unitOfWork, notificationService, cancellationToken);
+        await ProcessLeaseExpiryNotificationsAsync(unitOfWork, notificationService, cancellationToken);
+        await ProcessEmailSummariesAsync(unitOfWork, mailService, allUsers, cancellationToken);
 
         _logger.LogInformation("Completed reminder scan at {Time}", DateTime.UtcNow);
     }
@@ -156,7 +170,7 @@ public class ReminderBackgroundService(
     // just auto-created above and any manually created recurring request reaching its first due
     // date. Fires a one-time in-app notification for the transition (naturally idempotent: once
     // flipped, the row is no longer Open and won't be picked up again). The daily email reminder
-    // is handled by ProcessPendingMaintenanceAsync below.
+    // summary is handled by ProcessEmailSummariesAsync below.
     // ─────────────────────────────────────────────────────────────────────────
     private async Task ProcessMaintenanceDueTransitionAsync(
         IUnitOfWork unitOfWork,
@@ -198,88 +212,18 @@ public class ReminderBackgroundService(
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Daily digest email for everything currently Pending - one email per user per day listing
-    // every due item they haven't already been emailed about today, not one email per request.
+    // AMC contract expiry in-app notification (InAppExpiryNoticeDays before). The title embeds the
+    // contract's AmcCode (unique) and current EndDate, so a renewal (new EndDate) produces a
+    // different title and fires again - unlike a plain title match, which would suppress the alert
+    // forever after the first fire even across renewals. Emails: see ProcessEmailSummariesAsync.
     // ─────────────────────────────────────────────────────────────────────────
-    private async Task ProcessPendingMaintenanceAsync(
-        IUnitOfWork unitOfWork,
-        IMailService mailService,
-        List<User> allUsers,
-        CancellationToken cancellationToken)
-    {
-        var pendingRequests = await unitOfWork.MaintenanceRequestRepository.GetAllAsync(
-            x => x.Status == MaintenanceStatus.Pending);
-
-        if (pendingRequests.Count == 0)
-        {
-            return;
-        }
-
-        var setting = await unitOfWork.SettingRepository.FirstOrDefaultAsync(x => true);
-        var targetUsers = GetTargetUsers(allUsers, "operations");
-
-        foreach (var user in targetUsers)
-        {
-            var requestsToSend = new List<MaintenanceRequest>();
-
-            foreach (var request in pendingRequests)
-            {
-                var wasSentToday = await CheckIfEmailSentToday(unitOfWork, "PendingMaintenance", request.Id, user.Id);
-                if (!wasSentToday)
-                {
-                    requestsToSend.Add(request);
-                }
-            }
-
-            if (requestsToSend.Count == 0)
-            {
-                continue;
-            }
-
-            var subject = $"Pending Maintenance Digest ({requestsToSend.Count} task{(requestsToSend.Count == 1 ? "" : "s")})";
-
-            var listHtml = string.Join("", requestsToSend.Select(r =>
-                $"<li><strong>{r.Title}</strong> (Priority: {r.Priority})</li>"));
-
-            var bodyContent = $@"
-                <h2 style=""margin:0 0 8px;color:#111827;font-size:20px;"">Daily Pending Maintenance Digest</h2>
-                <p style=""margin:0 0 20px;color:#4b5563;font-size:14px;line-height:1.6;"">Hello {user.Name}, the following maintenance requests are due and awaiting action:</p>
-                <ul>{listHtml}</ul>";
-            var htmlMessage = EmailTemplateBuilder.Build(setting?.Icon, setting?.CompanyName, bodyContent);
-
-            try
-            {
-                await mailService.SendEmailAsync(user.Email, subject, htmlMessage);
-
-                // Log all of them so they aren't sent again today
-                foreach (var request in requestsToSend)
-                {
-                    await LogEmailSentAsync(unitOfWork, "PendingMaintenance", request.Id, user.Id);
-                }
-                await unitOfWork.SaveChangesAsync(cancellationToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to send pending maintenance digest to {email}", user.Email);
-            }
-        }
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // AMC contract expiry (1 month before). The notification title embeds the contract's AmcCode
-    // (unique) and current EndDate, so a renewal (new EndDate) produces a different title and
-    // fires again - unlike a plain title match, which would suppress the alert forever after the
-    // first fire even across renewals.
-    // ─────────────────────────────────────────────────────────────────────────
-    private async Task ProcessAmcExpiryAsync(
+    private static async Task ProcessAmcExpiryNotificationsAsync(
         IUnitOfWork unitOfWork,
         INotificationService notificationService,
-        IMailService mailService,
-        List<User> allUsers,
         CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
-        var threshold = now.AddDays(30); // 1 month before
+        var threshold = now.AddDays(ReminderDefaults.InAppExpiryNoticeDays);
 
         var contracts = await unitOfWork.AmcContractRepository.GetAllAsync(
             x => x.Status != AmcStatus.Cancelled &&
@@ -287,62 +231,36 @@ public class ReminderBackgroundService(
                  x.EndDate > now &&
                  x.EndDate <= threshold);
 
-        var setting = await unitOfWork.SettingRepository.FirstOrDefaultAsync(x => true);
-
         foreach (var contract in contracts)
         {
             var title = $"AMC Expiring: {contract.ContractTitle} ({contract.AmcCode}) - due {contract.EndDate:yyyy-MM-dd}";
             var detail = $"AMC contract '{contract.ContractTitle}' ({contract.AmcCode}) expires on {contract.EndDate:yyyy-MM-dd}.";
 
-            // 1. Create In-App Notification (only if it doesn't already exist for this exact cycle)
             var exists = await unitOfWork.NotificationRepository.AnyAsync(x => x.Type == "operations" && x.Title == title);
             if (!exists)
             {
                 await notificationService.CreateNotificationInternal("operations", title, detail, cancellationToken);
             }
-
-            // 2. Send emails to opted-in users who have access to 'operations'
-            var targetUsers = GetTargetUsers(allUsers, "operations");
-            foreach (var user in targetUsers)
-            {
-                var wasSentToday = await CheckIfEmailSentToday(unitOfWork, "AmcExpiry", contract.Id, user.Id);
-                if (!wasSentToday)
-                {
-                    var subject = $"Action Required: AMC Expiring: {contract.ContractTitle}";
-                    var bodyContent = $@"
-                        <h2 style=""margin:0 0 8px;color:#111827;font-size:20px;"">AMC Contract Expiry Notice</h2>
-                        <p style=""margin:0 0 20px;color:#4b5563;font-size:14px;line-height:1.6;"">Hello {user.Name},</p>
-                        <p style=""margin:0 0 20px;color:#4b5563;font-size:14px;line-height:1.6;"">{detail}</p>
-                        <p style=""margin:0 0 20px;color:#4b5563;font-size:14px;line-height:1.6;"">Please take necessary actions to renew or close the contract.</p>";
-                    var htmlMessage = EmailTemplateBuilder.Build(setting?.Icon, setting?.CompanyName, bodyContent);
-
-                    await TrySendEmailAndLogAsync(unitOfWork, mailService, user.Email, subject, htmlMessage, "AmcExpiry", contract.Id, user.Id);
-                }
-            }
         }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Tenant lease expiry (1 week before). Same renewal-safe title fix as AMC above (embeds the
-    // flat number and current LeaseEndDate).
+    // Tenant lease expiry in-app notification (InAppExpiryNoticeDays before; 7 days before R3-08).
+    // Same renewal-safe title as AMC above (embeds the flat number and current LeaseEndDate).
     // ─────────────────────────────────────────────────────────────────────────
-    private async Task ProcessLeaseExpiryAsync(
+    private static async Task ProcessLeaseExpiryNotificationsAsync(
         IUnitOfWork unitOfWork,
         INotificationService notificationService,
-        IMailService mailService,
-        List<User> allUsers,
         CancellationToken cancellationToken)
     {
         var today = DateTime.UtcNow.Date;
-        var thresholdDate = today.AddDays(7); // 1 week before
+        var thresholdDate = today.AddDays(ReminderDefaults.InAppExpiryNoticeDays);
 
         var activeTenants = await unitOfWork.TenantRepository.GetAllAsync(
             x => x.Status == TenantStatus.Active &&
                  x.LeaseEndDate.HasValue &&
                  x.LeaseEndDate.Value.Date >= today &&
                  x.LeaseEndDate.Value.Date <= thresholdDate);
-
-        var setting = await unitOfWork.SettingRepository.FirstOrDefaultAsync(x => true);
 
         foreach (var tenant in activeTenants)
         {
@@ -359,33 +277,158 @@ public class ReminderBackgroundService(
             {
                 await notificationService.CreateNotificationInternal("properties", title, detail, cancellationToken);
             }
+        }
+    }
 
-            var targetUsers = GetTargetUsers(allUsers, "properties");
-            foreach (var user in targetUsers)
+    // ─────────────────────────────────────────────────────────────────────────
+    // Email summaries: one short email per module per user (a count + a link, no item list),
+    // sent once the daily send time (IST) has passed and only if that user's last summary for the
+    // module is at least RepeatEveryDays old (by IST date). Nothing is sent when the count is 0.
+    // ─────────────────────────────────────────────────────────────────────────
+    private async Task ProcessEmailSummariesAsync(
+        IUnitOfWork unitOfWork,
+        IMailService mailService,
+        List<User> allUsers,
+        CancellationToken cancellationToken)
+    {
+        var settings = await ReminderSettingsService.LoadEffective(unitOfWork);
+        var nowUtc = DateTime.UtcNow;
+        var businessNow = ReminderDefaults.ToBusinessTime(nowUtc);
+        if (businessNow.TimeOfDay < settings.SendTime)
+        {
+            return;
+        }
+
+        var recipients = allUsers
+            .Where(u => u.ReceiveEmailNotifications && !string.IsNullOrWhiteSpace(u.Email))
+            .ToList();
+        if (recipients.Count == 0)
+        {
+            return;
+        }
+
+        // Last summary sent per (log type, user). RepeatEveryDays is capped at MaxDays, so older
+        // log rows can never block a send.
+        var logCutoff = nowUtc.AddDays(-(ReminderDefaults.MaxDays + 1));
+        var summaryLogTypes = SummaryLogTypes.Values.ToList();
+        var logs = await unitOfWork.EmailReminderLogRepository.GetAllAsync(
+            x => summaryLogTypes.Contains(x.ReminderType) && x.SentAt >= logCutoff);
+        var lastSent = logs
+            .GroupBy(x => (x.ReminderType, x.UserId))
+            .ToDictionary(g => g.Key, g => g.Max(x => x.SentAt));
+
+        // Load the data once for the widest lead time in use; each rule filters it by its own.
+        var maxLead = settings.Rules.Values.Max(r => r.StartDaysBefore ?? 0);
+        var amcWindowEnd = nowUtc.AddDays(maxLead);
+        var todayUtc = nowUtc.Date;
+        var leaseWindowEnd = todayUtc.AddDays(maxLead);
+
+        var pendingMaintenanceCount = await unitOfWork.MaintenanceRequestRepository.CountAsync(
+            x => x.Status == MaintenanceStatus.Pending);
+        var amcEndDates = (await unitOfWork.AmcContractRepository.GetAllAsync(
+                x => x.Status != AmcStatus.Cancelled &&
+                     x.Status != AmcStatus.Expired &&
+                     x.EndDate > nowUtc &&
+                     x.EndDate <= amcWindowEnd))
+            .Select(x => x.EndDate)
+            .ToList();
+        var leaseEndDates = (await unitOfWork.TenantRepository.GetAllAsync(
+                x => x.Status == TenantStatus.Active &&
+                     x.LeaseEndDate.HasValue &&
+                     x.LeaseEndDate.Value.Date >= todayUtc &&
+                     x.LeaseEndDate.Value.Date <= leaseWindowEnd))
+            .Select(x => x.LeaseEndDate!.Value.Date)
+            .ToList();
+
+        var setting = await unitOfWork.SettingRepository.FirstOrDefaultAsync(x => true);
+
+        foreach (var user in recipients)
+        {
+            var audience = user.Role == UserRole.admin ? ReminderAudience.Admins : ReminderAudience.Others;
+
+            foreach (var type in Enum.GetValues<ReminderType>())
             {
-                var wasSentToday = await CheckIfEmailSentToday(unitOfWork, "LeaseExpiry", tenant.Id, user.Id);
-                if (!wasSentToday)
+                var rule = settings.For(audience, type);
+                var module = type == ReminderType.Lease ? "properties" : "operations";
+                if (!rule.Enabled || !HasPermissionForType(user, module))
                 {
-                    var subject = $"Action Required: Lease Expiring: {tenant.FullName}";
-                    var bodyContent = $@"
-                        <h2 style=""margin:0 0 8px;color:#111827;font-size:20px;"">Tenant Lease Expiry Notice</h2>
-                        <p style=""margin:0 0 20px;color:#4b5563;font-size:14px;line-height:1.6;"">Hello {user.Name},</p>
-                        <p style=""margin:0 0 20px;color:#4b5563;font-size:14px;line-height:1.6;"">{detail}</p>
-                        <p style=""margin:0 0 20px;color:#4b5563;font-size:14px;line-height:1.6;"">Please contact the tenant to process renewal or move-out.</p>";
-                    var htmlMessage = EmailTemplateBuilder.Build(setting?.Icon, setting?.CompanyName, bodyContent);
+                    continue;
+                }
 
-                    await TrySendEmailAndLogAsync(unitOfWork, mailService, user.Email, subject, htmlMessage, "LeaseExpiry", tenant.Id, user.Id);
+                var logType = SummaryLogTypes[type];
+                if (lastSent.TryGetValue((logType, user.Id), out var lastSentAt) &&
+                    (businessNow.Date - ReminderDefaults.ToBusinessTime(lastSentAt).Date).Days < rule.RepeatEveryDays)
+                {
+                    continue;
+                }
+
+                var leadDays = rule.StartDaysBefore ?? 0;
+                var summary = type switch
+                {
+                    ReminderType.Maintenance => BuildMaintenanceSummary(pendingMaintenanceCount),
+                    ReminderType.Amc => BuildAmcSummary(amcEndDates.Where(d => d <= nowUtc.AddDays(leadDays)).ToList(), leadDays),
+                    _ => BuildLeaseSummary(leaseEndDates.Where(d => d <= todayUtc.AddDays(leadDays)).ToList(), leadDays),
+                };
+                if (summary == null)
+                {
+                    continue;
+                }
+
+                var (subject, heading, message, path, linkText) = summary.Value;
+                var bodyContent = $@"
+                    <h2 style=""margin:0 0 8px;color:#111827;font-size:20px;"">{heading}</h2>
+                    <p style=""margin:0 0 20px;color:#4b5563;font-size:14px;line-height:1.6;"">Hello {WebUtility.HtmlEncode(user.Name)},</p>
+                    <p style=""margin:0 0 20px;color:#4b5563;font-size:14px;line-height:1.6;"">{message}</p>
+                    <p style=""margin:0 0 24px;""><a href=""{EmailTemplateBuilder.WebsiteUrl}{path}"" style=""display:inline-block;padding:10px 18px;background:#4f46e5;color:#ffffff;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;"">{linkText}</a></p>
+                    <p style=""margin:0;color:#9ca3af;font-size:12px;line-height:1.6;"">This reminder repeats every {rule.RepeatEveryDays} day{Plural(rule.RepeatEveryDays)} while items remain. Admins can change this in Settings &rarr; Email Reminders.</p>";
+                var htmlMessage = EmailTemplateBuilder.Build(setting?.Icon, setting?.CompanyName, bodyContent);
+
+                try
+                {
+                    await mailService.SendEmailAsync(user.Email, subject, htmlMessage);
+                    await LogEmailSentAsync(unitOfWork, logType, Guid.Empty, user.Id);
+                    await unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+                catch (InvalidOperationException ex) when (ex.Message is MailService.NotConfigured or MailService.UnreadablePassword)
+                {
+                    // Every send would fail the same way; stop until the next tick instead of
+                    // logging one warning per user and module every hour.
+                    _logger.LogWarning("Email summaries skipped: {Reason}", ex.Message);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send {Type} email summary to {Email}", logType, user.Email);
                 }
             }
         }
     }
 
-    private static List<User> GetTargetUsers(List<User> users, string requiredPermissionType)
-    {
-        return users
-            .Where(u => u.ReceiveEmailNotifications && HasPermissionForType(u, requiredPermissionType))
-            .ToList();
-    }
+    private static (string Subject, string Heading, string Message, string Path, string LinkText)? BuildMaintenanceSummary(int count) =>
+        count == 0 ? null : (
+            $"Pending maintenance: {count} request{Plural(count)} awaiting action",
+            "Pending Maintenance",
+            $"{count} maintenance request{Plural(count)} {(count == 1 ? "is" : "are")} pending action.",
+            "maintenance",
+            "View maintenance");
+
+    private static (string Subject, string Heading, string Message, string Path, string LinkText)? BuildAmcSummary(List<DateTime> endDates, int leadDays) =>
+        endDates.Count == 0 ? null : (
+            $"AMC contracts expiring: {endDates.Count} within {leadDays} days",
+            "AMC Contracts Expiring",
+            $"{endDates.Count} AMC contract{Plural(endDates.Count)} {(endDates.Count == 1 ? "expires" : "expire")} within the next {leadDays} days. The earliest expires on {endDates.Min():dd MMM yyyy}.",
+            "amc-contracts",
+            "View AMC contracts");
+
+    private static (string Subject, string Heading, string Message, string Path, string LinkText)? BuildLeaseSummary(List<DateTime> endDates, int leadDays) =>
+        endDates.Count == 0 ? null : (
+            $"Leases ending: {endDates.Count} within {leadDays} days",
+            "Tenant Leases Ending",
+            $"{endDates.Count} tenant lease{Plural(endDates.Count)} {(endDates.Count == 1 ? "ends" : "end")} within the next {leadDays} days. The earliest ends on {endDates.Min():dd MMM yyyy}.",
+            "tenants",
+            "View tenants");
+
+    private static string Plural(int count) => count == 1 ? "" : "s";
 
     private static bool HasPermissionForType(User user, string type)
     {
@@ -411,16 +454,6 @@ public class ReminderBackgroundService(
         };
     }
 
-    private static async Task<bool> CheckIfEmailSentToday(IUnitOfWork unitOfWork, string reminderType, Guid entityId, Guid userId)
-    {
-        var today = DateTime.UtcNow.Date;
-        return await unitOfWork.EmailReminderLogRepository.AnyAsync(
-            x => x.ReminderType == reminderType &&
-                 x.EntityId == entityId &&
-                 x.UserId == userId &&
-                 x.SentAt >= today);
-    }
-
     private static async Task LogEmailSentAsync(IUnitOfWork unitOfWork, string reminderType, Guid entityId, Guid userId)
     {
         var log = new EmailReminderLog
@@ -432,27 +465,5 @@ public class ReminderBackgroundService(
             SentAt = DateTime.UtcNow
         };
         await unitOfWork.EmailReminderLogRepository.AddAsync(log);
-    }
-
-    private async Task TrySendEmailAndLogAsync(
-        IUnitOfWork unitOfWork,
-        IMailService mailService,
-        string email,
-        string subject,
-        string htmlMessage,
-        string reminderType,
-        Guid entityId,
-        Guid userId)
-    {
-        try
-        {
-            await mailService.SendEmailAsync(email, subject, htmlMessage);
-            await LogEmailSentAsync(unitOfWork, reminderType, entityId, userId);
-            await unitOfWork.SaveChangesAsync(default);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to send reminder email of type {Type} to {Email}", reminderType, email);
-        }
     }
 }

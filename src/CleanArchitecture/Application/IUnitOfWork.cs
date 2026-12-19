@@ -26,6 +26,7 @@ public interface IUnitOfWork
     IEmailReminderLogRepository EmailReminderLogRepository { get; }
     ITenantRentHistoryRepository TenantRentHistoryRepository { get; }
     IApartmentChargeHistoryRepository ApartmentChargeHistoryRepository { get; }
+    IReminderSettingRepository ReminderSettingRepository { get; }
     Task SaveChangesAsync(CancellationToken token);
     void ClearChangeTracker();
     Task ExecuteTransactionAsync(Action action, CancellationToken token);

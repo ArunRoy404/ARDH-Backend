@@ -13,7 +13,7 @@ Before any action that touches production (the server `200.234.37.191`, the Dokp
 
 ## Working on this repo
 - **Branch: `roy` only.** Check `git branch --show-current` before any change; never commit to or push `main` (the developer merges `roy` → `main`).
-- **Codex: do not commit and do not push** — leave changes uncommitted. Claude reviews, then commits and pushes `roy`.
+- **Claude builds, reviews, commits and pushes `roy`** (no Codex from 2026-12-19).
 - **No browser / visual / screenshot testing by AI agents.** Review at code level, run `dotnet build` (and lint/build for the frontend); the developer or client checks screens.
-- Current work, specs and review reports: `docs/tracking/` (start with `docs/tracking/STATUS.md`). Codex prompts live in `docs/tracking/prompts/`, reports in `docs/tracking/reports/`.
+- Current work, specs and review reports: `docs/tracking/` (start with `docs/tracking/STATUS.md`). Build reports live in `docs/tracking/reports/`; older Codex prompts in `docs/tracking/prompts/`.
 - Stage only the files you changed (`git add <paths>`), never `git add -A`.

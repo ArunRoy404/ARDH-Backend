@@ -28,6 +28,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<EmailReminderLog> EmailReminderLogs { get; set; }
     public DbSet<TenantRentHistory> TenantRentHistories { get; set; }
     public DbSet<ApartmentChargeHistory> ApartmentChargeHistories { get; set; }
+    public DbSet<ReminderSetting> ReminderSettings { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -23,6 +23,8 @@ public class Setting
     public string SmtpPasswordEncrypted { get; set; } = string.Empty;
     public string SmtpFrom { get; set; } = string.Empty;
     public string SmtpDisplayName { get; set; } = "Ardh Property Management";
+    /// <summary>Daily email reminder send time (business time, IST). Null = ReminderDefaults.SendTime.</summary>
+    public TimeSpan? ReminderSendTime { get; set; }
     public Guid? UpdatedBy { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

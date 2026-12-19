@@ -15,6 +15,7 @@ public static class ConfigureServices
         services.AddTransient<IMailService, MailService>();
         services.AddSingleton<SmtpSecretProtector>();
         services.AddTransient<ISmtpSettingsService, SmtpSettingsService>();
+        services.AddTransient<IReminderSettingsService, ReminderSettingsService>();
         services.AddTransient<IUserService, UserService>();
         services.AddTransient<IBuildingService, BuildingService>();
         services.AddTransient<ISettingService, SettingService>();

@@ -5340,6 +5340,148 @@
               "body": "{\n    \"success\": true,\n    \"message\": \"Request processed successfully.\",\n    \"data\": {\n        \"icon\": \"https://images.unsplash.com/photo-1535713875002-d1d0cf377fde\",\n        \"fav\": \"https://images.unsplash.com/photo-1535713875002-d1d0cf377fde\"\n    }\n}"
             }
           ]
+        },
+        {
+          "name": "S-05. Get Email Reminder Settings",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/settings/reminders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings",
+                "reminders"
+              ]
+            },
+            "description": "Returns the email reminder settings: daily send time (IST), and for Admins and Other users the Maintenance / AMC / Lease rules (enabled, start days before expiry, repeat every N days). Saved values, or the defaults when nothing is saved. `defaults` is for \"Reset to defaults\" on the settings screen.\n\n🔒 **Security**: Admin role (`admin`) required for this endpoint."
+          },
+          "response": [
+            {
+              "name": "Success Example (200 - Reminder Settings)",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/settings/reminders",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "settings",
+                    "reminders"
+                  ]
+                },
+                "description": "Returns the email reminder settings: daily send time (IST), and for Admins and Other users the Maintenance / AMC / Lease rules (enabled, start days before expiry, repeat every N days). Saved values, or the defaults when nothing is saved. `defaults` is for \"Reset to defaults\" on the settings screen."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"success\": true,\n    \"message\": \"Request processed successfully.\",\n    \"data\": {\n        \"sendTime\": \"09:00\",\n        \"admins\": {\n            \"maintenance\": {\n                \"enabled\": true,\n                \"startDaysBefore\": null,\n                \"repeatEveryDays\": 2\n            },\n            \"amc\": {\n                \"enabled\": true,\n                \"startDaysBefore\": 30,\n                \"repeatEveryDays\": 7\n            },\n            \"lease\": {\n                \"enabled\": true,\n                \"startDaysBefore\": 30,\n                \"repeatEveryDays\": 7\n            }\n        },\n        \"others\": {\n            \"maintenance\": {\n                \"enabled\": true,\n                \"startDaysBefore\": null,\n                \"repeatEveryDays\": 2\n            },\n            \"amc\": {\n                \"enabled\": true,\n                \"startDaysBefore\": 30,\n                \"repeatEveryDays\": 7\n            },\n            \"lease\": {\n                \"enabled\": true,\n                \"startDaysBefore\": 30,\n                \"repeatEveryDays\": 7\n            }\n        },\n        \"timeZone\": \"IST (UTC+05:30)\",\n        \"defaults\": {\n            \"sendTime\": \"09:00\",\n            \"rules\": {\n                \"maintenance\": {\n                    \"enabled\": true,\n                    \"startDaysBefore\": null,\n                    \"repeatEveryDays\": 2\n                },\n                \"amc\": {\n                    \"enabled\": true,\n                    \"startDaysBefore\": 30,\n                    \"repeatEveryDays\": 7\n                },\n                \"lease\": {\n                    \"enabled\": true,\n                    \"startDaysBefore\": 30,\n                    \"repeatEveryDays\": 7\n                }\n            }\n        },\n        \"updatedAt\": null,\n        \"updatedBy\": null\n    }\n}"
+            }
+          ]
+        },
+        {
+          "name": "S-06. Update Email Reminder Settings",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"sendTime\": \"09:00\",\n    \"admins\": {\n        \"maintenance\": {\n            \"enabled\": true,\n            \"startDaysBefore\": null,\n            \"repeatEveryDays\": 2\n        },\n        \"amc\": {\n            \"enabled\": true,\n            \"startDaysBefore\": 30,\n            \"repeatEveryDays\": 7\n        },\n        \"lease\": {\n            \"enabled\": true,\n            \"startDaysBefore\": 30,\n            \"repeatEveryDays\": 7\n        }\n    },\n    \"others\": {\n        \"maintenance\": {\n            \"enabled\": true,\n            \"startDaysBefore\": null,\n            \"repeatEveryDays\": 2\n        },\n        \"amc\": {\n            \"enabled\": true,\n            \"startDaysBefore\": 30,\n            \"repeatEveryDays\": 7\n        },\n        \"lease\": {\n            \"enabled\": true,\n            \"startDaysBefore\": 30,\n            \"repeatEveryDays\": 7\n        }\n    }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/settings/reminders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings",
+                "reminders"
+              ]
+            },
+            "description": "Saves the email reminder settings. `sendTime` is HH:mm (IST). `repeatEveryDays` 1-365. `startDaysBefore` 1-365, required for AMC and lease, ignored for maintenance (starts when a request becomes Pending).\n\n🔒 **Security**: Admin role (`admin`) required for this endpoint."
+          },
+          "response": [
+            {
+              "name": "Success Example (200 - Updated)",
+              "originalRequest": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"sendTime\": \"09:00\",\n    \"admins\": {\n        \"maintenance\": {\n            \"enabled\": true,\n            \"startDaysBefore\": null,\n            \"repeatEveryDays\": 2\n        },\n        \"amc\": {\n            \"enabled\": true,\n            \"startDaysBefore\": 30,\n            \"repeatEveryDays\": 7\n        },\n        \"lease\": {\n            \"enabled\": true,\n            \"startDaysBefore\": 30,\n            \"repeatEveryDays\": 7\n        }\n    },\n    \"others\": {\n        \"maintenance\": {\n            \"enabled\": true,\n            \"startDaysBefore\": null,\n            \"repeatEveryDays\": 2\n        },\n        \"amc\": {\n            \"enabled\": true,\n            \"startDaysBefore\": 30,\n            \"repeatEveryDays\": 7\n        },\n        \"lease\": {\n            \"enabled\": true,\n            \"startDaysBefore\": 30,\n            \"repeatEveryDays\": 7\n        }\n    }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/settings/reminders",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "settings",
+                    "reminders"
+                  ]
+                },
+                "description": "Saves the email reminder settings. `sendTime` is HH:mm (IST). `repeatEveryDays` 1-365. `startDaysBefore` 1-365, required for AMC and lease, ignored for maintenance (starts when a request becomes Pending)."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"success\": true,\n    \"message\": \"Email reminder settings updated successfully.\",\n    \"data\": null\n}"
+            }
+          ]
         }
       ]
     },

@@ -35,6 +35,7 @@ public class UnitOfWork : IUnitOfWork
     public IEmailReminderLogRepository EmailReminderLogRepository { get; }
     public ITenantRentHistoryRepository TenantRentHistoryRepository { get; }
     public IApartmentChargeHistoryRepository ApartmentChargeHistoryRepository { get; }
+    public IReminderSettingRepository ReminderSettingRepository { get; }
 
     public UnitOfWork(ApplicationDbContext dbContext)
     {
@@ -61,6 +62,7 @@ public class UnitOfWork : IUnitOfWork
         EmailReminderLogRepository = new EmailReminderLogRepository(_context);
         TenantRentHistoryRepository = new TenantRentHistoryRepository(_context);
         ApartmentChargeHistoryRepository = new ApartmentChargeHistoryRepository(_context);
+        ReminderSettingRepository = new ReminderSettingRepository(_context);
     }
 
     public async Task SaveChangesAsync(CancellationToken token)

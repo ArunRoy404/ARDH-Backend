@@ -2,7 +2,7 @@ namespace CleanArchitecture.Application.Common.Utilities;
 
 public static class EmailTemplateBuilder
 {
-    private const string WebsiteUrl = "https://ardh.co.in/";
+    public const string WebsiteUrl = "https://ardh.co.in/";
     private const string DefaultCompanyName = "Ardh Property Management";
 
     public static string Build(string? logoUrl, string? companyName, string bodyContentHtml)
