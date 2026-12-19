@@ -46,7 +46,7 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 
 ## Entries (newest first)
 
-### 2026-12-19 (UTC) — Release: Batch O (R3-08, email reminder settings + summary emails) — **DONE (developer to check the Email Reminders tab on production)**
+### 2026-12-19 (UTC) — Release: Batch O (R3-08, email reminder settings + summary emails) — **DONE (client to check the Email Reminders tab)**
 - **Backup taken:** `/root/ardh-backups/2026-12-19-1659/` via `deploy/dokploy/backup.sh`: `BACKUP ... WITH CHECKSUM`, `RESTORE VERIFYONLY` valid ("Backup complete and verified").
 - **Files backed up:** image 49 / document 95 / bulk-upload 86 (container = backup).
 - **Off-server copy:** `ardh-backup-2026-12-19-1659.tar.gz` (8 MB) → `C:\Users\ROY\Desktop\works\ardh-prod-backups\`. SHA256 `98facbeadf89e9033f565bace71bd49e4ae9766509a9ceaea89b8e2ebddbcb59`, identical on server and PC. The first `scp` timed out (short network drop on the PC); the retry worked. Cloud copy: developer to add.
@@ -56,7 +56,7 @@ Purpose: so the *next* deployment has full context without having to reconstruct
 - **Backend checks:** new `api` container healthy; `db` untouched ("Up 2 weeks", healthy); log shows only `Applying migration '20261219141509_AddReminderSettings'`; first reminder scan started 17:17:24 and completed 17:17:26 with no errors and no "skipped" line (SMTP working); file counts after = before (49 / 95 / 86); `api.ardh.co.in/healthz` Healthy.
 - **Data check after (read-only, `diff` before/after):** only `__EFMigrationsHistory` 35 → 36, new `reminder_settings` = 0, `email_reminder_logs` 35 → 36 (one summary email sent by the first scan). Every other table identical.
 - **Manual DB changes:** none.
-- **Verification:** screens checked by the developer on the test server before release (tab opens, defaults, save and reload, untick greys out the fields). Developer checks the Email Reminders tab on production; client reply follow-up item 9.
+- **Verification:** screens checked by the developer on the test server before release (tab opens, defaults, save and reload, untick greys out the fields). The developer has no production login, so the **client** checks the Email Reminders tab on production (client reply follow-up item 9).
 - **Note:** deployed at about 22:47 IST, after the 09:00 send time, so the first summary emails went out right after the deploy. From now on they go once a day after 09:00 IST, following the repeat settings.
 - **Issues encountered:** none in the release itself. (Before release, the test server showed the tab would not open; fixed in `9ad18cf`.)
 - **Keep:** `/root/ardh-backups/2026-12-19-1659/` and the `.tar.gz` (server + PC + cloud) until the client confirms.

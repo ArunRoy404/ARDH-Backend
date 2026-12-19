@@ -97,7 +97,7 @@ Dokploy → **Frontend** → **Deploy**, after the backend is verified (unless a
 
 ### 3.7 Verify, then log
 - Open an existing attachment link (`https://api.ardh.co.in/document/...`) → it must download.
-- The developer or client checks the changed screens (AI agents don't do visual testing).
+- The **client** checks the changed screens on production (asked in the client reply). The developer has **no account on the production website** and checks screens on the test site before the release. AI agents don't do visual testing.
 - Fill in the deployment log entry; keep the backups.
 
 ---

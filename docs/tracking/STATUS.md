@@ -20,7 +20,7 @@ _Last updated: 2026-12-19 — **Batch O deployed to production** (email reminder
 1. **Discuss** every problem and verify it against the real code (no assumptions).
 2. **Design** the fix for each problem and agree on it.
 3. **Build** — Claude implements from the agreed design, one repo at a time (backend first).
-4. **Review** — Claude self-reviews the full diff against the design, runs build/lint, and lists the screens to check; the developer checks screens. Claude fixes anything found.
+4. **Review** — Claude self-reviews the full diff against the design, runs build/lint, and lists the screens to check; the developer checks screens on the **test** site (`ardh.techreion.com`). The developer has **no account on the production website**: never ask them to check production screens; after a release the client checks them (via the client reply). Claude fixes anything found.
 
 **No Codex from 2026-12-19:** the developer no longer has Codex. Claude builds, reviews, commits and pushes `roy`. No more Codex prompts; each step gets a short build report in [reports/](reports/) (for example `BATCH-O1-backend.md`). Earlier batches' Codex prompts and reports stay as history.
 5. **Track** — this file is updated after every step.
@@ -105,7 +105,7 @@ Each batch = spec → build → review → deploy (with backup) → client reply
 ## Open items / pending actions
 
 > **2026-12-19 (after the Batch O release):** production = backend `d055924` (later `roy` commits are docs only) and frontend `9954d76` (= `roy`). Nothing built is waiting for release. Follow-ups:
-> - Developer checks Settings → Email Reminders on `ardh.co.in` (defaults shown, "not saved yet") and opens one existing attachment.
+> - Client checks Settings → Email Reminders on `ardh.co.in` (asked in reply item 9). The developer has no production login; screens were checked on the test site before release.
 > - Upload `ardh-backup-2026-12-19-1659.tar.gz` to the cloud; keep server + PC + cloud copies until the client confirms.
 > - Send client reply follow-up item 9 (`CLIENT_REPLIES_ROUND3.txt`).
 > - Test server (`panel.tribecajetscommandcenter.com`) seemed to deploy right after a push: confirm whether autodeploy is on there (production stays off).
