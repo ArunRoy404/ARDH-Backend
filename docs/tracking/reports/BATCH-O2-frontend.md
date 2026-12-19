@@ -33,3 +33,7 @@ Built and self-reviewed by Claude, 2026-12-19. Backend: [BATCH-O1-backend.md](BA
 6. Reset to defaults: the form returns to the defaults and the unsaved note shows. Save to apply.
 7. Dark mode and a phone width: cards stack, tabs wrap.
 8. With SMTP set up: after the send time, one summary email per module arrives (count + button to the page).
+
+## Fix after the test-server check (2026-12-19, `9ad18cf`)
+
+The developer found that clicking "Email Reminders" did nothing. Cause: `src/pages/dashboard/SettingsPage.jsx` keeps the active tab in `?tab=` and only accepts the values in `VALID_TABS`, so `reminders` was reset to `general`. My connected-modules search missed this file because I cut the output short. Fix: `reminders` added to `VALID_TABS`. Both admin-only tabs (`email`, `reminders`) now use one `ADMIN_ONLY_TABS` check, including keeping a deep link while the profile loads. A full search found no other tab lists (MyProfilePage has its own, unrelated list). Build OK, lint 22 unchanged.
