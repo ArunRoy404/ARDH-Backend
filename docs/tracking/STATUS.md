@@ -104,6 +104,13 @@ Each batch = spec → build → review → deploy (with backup) → client reply
 
 ## Open items / pending actions
 
+> **2026-12-19 (after the Batch O release):** production = backend `d055924` (later `roy` commits are docs only) and frontend `9954d76` (= `roy`). Nothing built is waiting for release. Follow-ups:
+> - Developer checks Settings → Email Reminders on `ardh.co.in` (defaults shown, "not saved yet") and opens one existing attachment.
+> - Upload `ardh-backup-2026-12-19-1659.tar.gz` to the cloud; keep server + PC + cloud copies until the client confirms.
+> - Send client reply follow-up item 9 (`CLIENT_REPLIES_ROUND3.txt`).
+> - Test server (`panel.tribecajetscommandcenter.com`) seemed to deploy right after a push: confirm whether autodeploy is on there (production stays off).
+> - Side note from R3-08 analysis: the API accepts `Pending` as a maintenance status from users, although the enum comment says only the job sets it. Not changed; decide later.
+
 > **2026-12-02:** Production runs on Dokploy (moved 2026-12-01; Batches A–G live; data verified table by table). `DEPLOYMENT_SAFETY.md`, `AGENTS.md` (both repos) and the frontend `docs/DEPLOY.md` rewritten for Dokploy. Remaining:
 > 1. ~~Client enters SMTP~~ **done 2026-12-02**: client admin saved the settings; Test connection and a test email both succeeded.
 > 2. **Nightly backups** (cron for `deploy/dokploy/backup.sh` + off-server copy; client asked about Cloudflare R2, no reply yet). Until then, back up by hand before every deploy. **Take a fresh manual backup soon:** as of 2026-12-05, 27 new bulk files, 2 new documents and all DB changes since 2026-12-01 are in no backup.
